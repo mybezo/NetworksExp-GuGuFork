@@ -22,7 +22,6 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -53,8 +52,8 @@ public final class GhostItems implements Listener {
         if (GHOSTS.contains(item)) {
             return true;
         }
-        ItemMeta meta = item.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer().has(GHOST_KEY, PersistentDataType.BYTE);
+        // Read-only PDC view: avoids building a full ItemMeta copy for every hopper move
+        return item.hasItemMeta() && item.getPersistentDataContainer().has(GHOST_KEY, PersistentDataType.BYTE);
     }
 
     private static boolean slotIsGhost(@Nullable ChestMenu menu, int slot) {
