@@ -102,7 +102,7 @@ public enum FacingPreset {
 
     public boolean isPreferBlock(SlimefunBlockData from, Block to) {
         if (from.getSfId().startsWith("NTW_") && from.getSfId().contains("VANILLA")) {
-            if (!isSlimefunBlock(to) && to.getState() instanceof Container) {
+            if (!isSlimefunBlock(to) && to.getState(false) instanceof Container) {
                 // prefer vanilla containers
                 return true;
             }

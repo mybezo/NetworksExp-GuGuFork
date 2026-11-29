@@ -13,7 +13,6 @@ import io.github.sefiraat.networks.network.NodeType;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.libraries.paperlib.PaperLib;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import org.bukkit.Color;
 import org.bukkit.Material;
@@ -119,7 +118,7 @@ public class NetworkVanillaGrabber extends NetworkDirectional implements SoftCel
         }
         // Netex end - #287
 
-        final BlockState blockState = PaperLib.getBlockState(targetBlock, false).getState();
+        final BlockState blockState = targetBlock.getState(false);
 
         if (!(blockState instanceof InventoryHolder holder)) {
             sendFeedback(block.getLocation(), FeedbackType.NO_INVENTORY_FOUND);

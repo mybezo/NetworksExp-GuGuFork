@@ -20,7 +20,6 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
-import io.github.thebusybiscuit.slimefun4.libraries.paperlib.PaperLib;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -144,7 +143,7 @@ public class WhitelistedLineTransferVanillaGrabber extends NetworkDirectional im
             }
             // Netex end - #287
 
-            final BlockState blockState = PaperLib.getBlockState(targetBlock, false).getState();
+            final BlockState blockState = targetBlock.getState(false);
 
             if (!(blockState instanceof InventoryHolder holder)) {
                 sendFeedback(blockMenu.getLocation(), FeedbackType.NO_INVENTORY_FOUND);

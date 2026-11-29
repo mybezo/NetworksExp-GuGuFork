@@ -1,7 +1,6 @@
 package com.ytdd9527.networksexpansion.utils;
 
 import io.github.thebusybiscuit.slimefun4.libraries.dough.collections.Pair;
-import io.github.thebusybiscuit.slimefun4.libraries.paperlib.PaperLib;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -88,7 +87,7 @@ public class WorldUtil {
             return false;
         }
 
-        BlockState toState = PaperLib.getBlockState(toBlock, false).getState();
+        BlockState toState = toBlock.getState(false);
         if (craftBlockStateClass != null
             && (!craftBlockStateClass.isInstance(toState) || !craftBlockStateClass.isInstance(fromBlockState))) {
             return false;
