@@ -1,6 +1,6 @@
 ![](https://cdn.jsdelivr.net/gh/SlimefunGuguProject/Networks@master/images/logo/logo_large.png)
 
-[NetworksExpansion](https://github.com/balugaq/NetworksExpansion) is a [Slimefun](https://github.com/SlimefunGuguProject/Slimefun4) addon, a redevelopment and bug-fix of [Networks](https://github.com/SlimefunGuguProject/Networks). It lets you build a simple yet effective item storage and transport system that can also interact with the Cargo system.
+[NetworksExpansion](https://github.com/balugaq/NetworksExpansion) is a [Slimefun](https://github.com/mybezo/Slimefun4-Gugu) addon (made for the mybezo edition), a redevelopment and bug-fix of [Networks](https://github.com/SlimefunGuguProject/Networks). It lets you build a simple yet effective item storage and transport system that can also interact with the Cargo system.
 
 ![](https://cdn.jsdelivr.net/gh/SlimefunGuguProject/Networks@master/images/wiki/setup.png)
 
@@ -8,6 +8,12 @@
 > [NetworksExpansion](https://github.com/balugaq/NetworksExpansion) does not require [Networks](https://github.com/SlimefunGuguProject/Networks) as a dependency
 
 ## Download
+
+Download the latest build of this fork from the
+[Actions tab](https://github.com/mybezo/NetworksExp-GuGuFork/actions/workflows/auto-build.yml): open a run and download the
+jar from the **Artifacts** section. It works with the [mybezo Slimefun edition](https://github.com/mybezo/Slimefun4-Gugu).
+
+Original builds:
 
 [![Build Status](https://builds.guizhanss.com/api/badge/ytdd9527/NetworksExpansion/master/latest)](https://builds.guizhanss.com/ytdd9527/NetworksExpansion/master)
 
