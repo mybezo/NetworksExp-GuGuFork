@@ -164,6 +164,12 @@ messages:
       empty: "<warning>该元件为空"
       converted: "<success>已将元件内容转换为对应等级的量子存储"
       none-converted: "<warning>元件中没有可转换的物品"
+    crafterstats:
+      reset: "&a已重置网络定时自动合成机的统计"
+      empty: "<warning>自上次重置以来没有定时自动合成机运行"
+      header: "&6网络定时自动合成机: 统计 &f%s 秒&7, 共 &f%s &7次运行"
+      average: "&6单台合成机每刻平均耗时: &e%s ms"
+      entry: "&7- &f%s&7: &e%s &7次 (&e%s%%&7), 每次 &e%s ms"
     tick:
       invalid-id: "<error>未知的网络物品 ID: %s"
       no-ticker: "<error>%s 没有 tick，无法修改其 tick 速率"

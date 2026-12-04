@@ -62,6 +62,9 @@ permissions:
   networks.commands.tick:
     description: Allows you to use the /networks tick command
     default: op
+  networks.commands.crafterstats:
+    description: Allows you to use the /networks crafterstats command
+    default: op
   networks.commands.celltoquantum:
     description: Allows you to use the /networks celltoquantum command
     default: op

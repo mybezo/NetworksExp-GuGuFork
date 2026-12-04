@@ -11,6 +11,7 @@ import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import com.ytdd9527.networksexpansion.core.items.Blueprint;
 import com.ytdd9527.networksexpansion.core.managers.TickIntervalManager;
+import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import com.ytdd9527.networksexpansion.core.services.CollectService;
 import com.ytdd9527.networksexpansion.implementation.machines.converter.CellQuantumConverter;
 import com.ytdd9527.networksexpansion.implementation.machines.unit.NetworksDrawer;
@@ -380,6 +381,36 @@ public class NetworksMain implements TabExecutor {
     /**
      * {@code /networks tick <id> [ticks|reset]} and {@code /networks tick list}.
      */
+    public static void crafterStats(@NotNull CommandSender sender, @NotNull String @NotNull [] args) {
+        if (args.length >= 2 && args[1].equalsIgnoreCase("reset")) {
+            TimedCrafterStats.reset();
+            sender.sendMessage(Lang.getString("messages.commands.crafterstats.reset"));
+            return;
+        }
+
+        final long calls = TimedCrafterStats.totalCalls();
+        if (calls == 0) {
+            sender.sendMessage(Lang.getString("messages.commands.crafterstats.empty"));
+            return;
+        }
+
+        final String format = "%.4f";
+        sender.sendMessage(String.format(
+            Lang.getString("messages.commands.crafterstats.header"), TimedCrafterStats.seconds(), calls));
+        // the cost of one crafter in one Slimefun tick: what /sf timings shows per block, but averaged
+        sender.sendMessage(String.format(
+            Lang.getString("messages.commands.crafterstats.average"),
+            String.format(format, TimedCrafterStats.totalNanos() / 1_000_000.0 / calls)));
+        for (TimedCrafterStats.Kind kind : TimedCrafterStats.Kind.values()) {
+            sender.sendMessage(String.format(
+                Lang.getString("messages.commands.crafterstats.entry"),
+                kind.name(),
+                TimedCrafterStats.calls(kind),
+                String.format("%.1f", TimedCrafterStats.calls(kind) * 100.0 / calls),
+                String.format(format, TimedCrafterStats.averageMillis(kind))));
+        }
+    }
+
     public static void tick(@NotNull CommandSender sender, @NotNull String @NotNull [] args) {
         if (args.length < 2) {
             help(sender, "tick");
@@ -558,6 +589,15 @@ public class NetworksMain implements TabExecutor {
                 return true;
             }
             tick(sender, args);
+            return true;
+        }
+
+        if (args[0].toLowerCase(Locale.ROOT).equals("crafterstats")) {
+            if (!sender.hasPermission("networks.admin") && !sender.hasPermission("networks.commands.crafterstats")) {
+                sender.sendMessage(getErrorMessage(ErrorType.NO_PERMISSION));
+                return true;
+            }
+            crafterStats(sender, args);
             return true;
         }
 
@@ -979,6 +1019,7 @@ public class NetworksMain implements TabExecutor {
                     "reduceStorageItem",
                     "setContainerId",
                     "setQuantum",
+                    "crafterStats",
                     "tick",
                     "updateItem",
                     "viewLog",
@@ -991,6 +1032,7 @@ public class NetworksMain implements TabExecutor {
                     case "fillquantum", "addstorageitem", "reducestorageitem", "setquantum" -> List.of("<amount>");
                     case "fixblueprint" -> List.of("<keyInMeta>");
                     case "setcontainerid" -> List.of("<containerId>");
+                    case "crafterstats" -> List.of("reset");
                     case "tick" -> {
                         List<String> ids = new ArrayList<>();
                         ids.add("list");

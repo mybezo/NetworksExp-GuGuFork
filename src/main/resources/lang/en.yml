@@ -164,6 +164,12 @@ messages:
       empty: "<warning>This cell is empty"
       converted: "<success>Converted the cell contents into a Quantum Storage of the matching tier"
       none-converted: "<warning>There are no convertible items in the cell"
+    crafterstats:
+      reset: "&aThe Timed Auto Crafter statistics were reset"
+      empty: "<warning>No Timed Auto Crafter has ticked since the last reset"
+      header: "&6Timed Auto Crafters: &f%s s &7measured, &f%s &7crafter ticks"
+      average: "&6Average cost of one crafter tick: &e%s ms"
+      entry: "&7- &f%s&7: &e%s &7ticks (&e%s%%&7), &e%s ms &7each"
     tick:
       invalid-id: "<error>Unknown Networks item ID: %s"
       no-ticker: "<error>%s does not tick, so its tick rate cannot be changed"

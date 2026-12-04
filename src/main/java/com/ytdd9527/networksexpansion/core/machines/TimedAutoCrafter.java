@@ -3,6 +3,7 @@ package com.ytdd9527.networksexpansion.core.machines;
 import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.FeedbackType;
 import com.balugaq.netex.utils.SpeedHook;
+import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.sefiraat.networks.network.stackcaches.BlueprintInstance;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -74,11 +75,17 @@ public class TimedAutoCrafter extends AutoCrafter {
 
     @Override
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
+        final long begin = System.nanoTime();
+        final TimedCrafterStats.Kind kind = tickCraft(blockMenu);
+        TimedCrafterStats.record(kind, System.nanoTime() - begin);
+    }
+
+    private TimedCrafterStats.Kind tickCraft(@NotNull BlockMenu blockMenu) {
         final State state = states.computeIfAbsent(blockMenu.getLocation().clone(), TimedAutoCrafter::newState);
 
         if (state.idle > 0) {
             state.idle--;
-            return;
+            return TimedCrafterStats.Kind.IDLE;
         }
 
         if (state.working) {
@@ -86,19 +93,21 @@ public class TimedAutoCrafter extends AutoCrafter {
                 state.remaining--;
             }
             if (state.remaining > 0) {
-                return;
+                return TimedCrafterStats.Kind.COUNT;
             }
             if (!finish(blockMenu, state)) {
                 state.idle = RETRY_TICKS;
-                return;
+                return TimedCrafterStats.Kind.FAIL;
             }
             state.working = false;
-            return;
+            return TimedCrafterStats.Kind.FINISH;
         }
 
         if (!start(blockMenu, state)) {
             state.idle = RETRY_TICKS;
+            return TimedCrafterStats.Kind.FAIL;
         }
+        return TimedCrafterStats.Kind.START;
     }
 
     private boolean start(@NotNull BlockMenu blockMenu, @NotNull State state) {
