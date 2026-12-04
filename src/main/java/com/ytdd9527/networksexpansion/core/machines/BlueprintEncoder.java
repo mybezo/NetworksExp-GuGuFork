@@ -287,7 +287,9 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
             for (int recipeSlot : RECIPE_SLOTS) {
                 ItemStack slotItem = blockMenu.getItemInSlot(recipeSlot);
                 if (slotItem != null) {
-                    slotItem.setAmount(slotItem.getAmount() - inp[j].getAmount());
+                    // the Supreme recipes list full stacks, encoding one of each is enough
+                    final int used = craftType() == CraftType.SUPREME_MACHINE ? 1 : inp[j].getAmount();
+                    slotItem.setAmount(slotItem.getAmount() - used);
                 }
                 j++;
             }
