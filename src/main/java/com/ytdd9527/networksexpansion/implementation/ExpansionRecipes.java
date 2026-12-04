@@ -1631,6 +1631,18 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
 
+    public static final ItemStack[] TIMED_AUTO_CRAFTER = {
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        SlimefunItems.ELECTRIC_MOTOR,
+        NetworkSlimefunItems.OPTIC_GLASS.getItem()
+    };
+
     public static final ItemStack[] AUTO_MAGIC_WORKBENCH = {
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
         NetworkSlimefunItems.OPTIC_CABLE.getItem(),

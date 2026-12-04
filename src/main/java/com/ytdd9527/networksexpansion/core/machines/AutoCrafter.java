@@ -108,6 +108,24 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
     }
 
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
+        final CraftContext context = prepare(blockMenu, true);
+        if (context == null) {
+            return;
+        }
+
+        if (tryCraft(blockMenu, context.instance(), context.root(), context.blueprintAmount(), context.output())) {
+            context.root().removeRootPower(this.chargePerCraft);
+        }
+    }
+
+    /**
+     * Everything that has to be true before a craft: network, blueprint, power and room in the output.
+     *
+     * @param checkPower whether the network must hold {@code chargePerCraft} (a crafter that already paid for the
+     *                   craft skips it)
+     * @return the checked state, or {@code null} after sending the feedback of the first thing that is missing
+     */
+    protected @Nullable CraftContext prepare(@NotNull BlockMenu blockMenu, boolean checkPower) {
 
         releaseCache(blockMenu);
 
@@ -115,13 +133,13 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
 
         if (definition == null || definition.getNode() == null) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.NO_NETWORK_FOUND);
-            return;
+            return null;
         }
 
         final NetworkRoot root = definition.getNode().getRoot();
 
         if (checkSoftCellBan(blockMenu.getLocation(), root)) {
-            return;
+            return null;
         }
 
         if (!withholding) {
@@ -135,21 +153,23 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
 
         if (blueprint == null || blueprint.getType() == Material.AIR) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.NO_BLUEPRINT_FOUND);
-            return;
+            return null;
         }
 
-        final long networkCharge = root.getRootPower();
+        if (checkPower) {
+            final long networkCharge = root.getRootPower();
 
-        if (networkCharge < this.chargePerCraft) {
-            sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
-            return;
+            if (networkCharge < this.chargePerCraft) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
+                return null;
+            }
         }
 
         final SlimefunItem item = SlimefunItem.getByItem(blueprint);
 
         if (!isValidBlueprint(item)) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
-            return;
+            return null;
         }
 
         BlueprintInstance instance = AutoCrafter.INSTANCE_MAP.get(blockMenu.getLocation());
@@ -159,12 +179,12 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             BlueprintInstance instance2 = Keys.getBlueprintInstance(blueprintMeta);
             if (instance2 == null) {
                 sendFeedback(blockMenu.getLocation(), FeedbackType.NO_BLUEPRINT_INSTANCE_FOUND);
-                return;
+                return null;
             }
 
             if (instance2 == BlueprintInstance.INVALID) {
                 sendFeedback(blockMenu.getLocation(), FeedbackType.BROKEN_BLUEPRINT);
-                return;
+                return null;
             }
 
             setCache(blockMenu, instance2);
@@ -181,38 +201,28 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             && (output.getAmount() + targetOutput.getAmount() * blueprintAmount > output.getMaxStackSize()
             || !StackUtils.itemsMatch(targetOutput, output))) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.OUTPUT_FULL);
-            return;
+            return null;
         }
 
-        if (tryCraft(blockMenu, instance, root, blueprintAmount, output)) {
-            root.removeRootPower(this.chargePerCraft);
-        }
+        return new CraftContext(root, instance, blueprintAmount, output);
+    }
+
+    protected record CraftContext(
+        @NotNull NetworkRoot root,
+        @NotNull BlueprintInstance instance,
+        int blueprintAmount,
+        @Nullable ItemStack output) {
     }
 
     @SuppressWarnings("DataFlowIssue")
-    private boolean tryCraft(
+    protected boolean tryCraft(
         @NotNull BlockMenu blockMenu,
         @NotNull BlueprintInstance instance,
         @NotNull NetworkRoot root,
         int blueprintAmount,
         @Nullable ItemStack existing) {
-        /* Make sure the network has the required items
-         * Needs to be revisited as matching is happening stacks 2x when it should
-         * only need the one
-         */
-        HashMap<ItemStack, Integer> requiredItems = new HashMap<>();
-        for (int i = 0; i < instance.getRecipeItems().length; i++) {
-            final ItemStack requested = instance.getRecipeItems()[i];
-            if (requested != null) {
-                requiredItems.merge(requested, requested.getAmount() * blueprintAmount, Integer::sum);
-            }
-        }
-
-        for (Map.Entry<ItemStack, Integer> entry : requiredItems.entrySet()) {
-            if (!root.contains(new ItemRequest(entry.getKey(), entry.getValue()))) {
-                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_ITEMS_IN_NETWORK);
-                return false;
-            }
+        if (!hasIngredients(blockMenu, instance, root, blueprintAmount)) {
+            return false;
         }
 
         ItemStack[] fetcheds = new ItemStack[instance.getRecipeItems().length];
@@ -254,6 +264,31 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             BlockMenuUtil.pushItem(blockMenu, crafted, OUTPUT_SLOT);
         }
         sendFeedback(blockMenu.getLocation(), FeedbackType.WORKING);
+        return true;
+    }
+
+    /**
+     * Whether the network holds every ingredient of the blueprint, sending feedback if not.
+     */
+    protected boolean hasIngredients(
+        @NotNull BlockMenu blockMenu,
+        @NotNull BlueprintInstance instance,
+        @NotNull NetworkRoot root,
+        int blueprintAmount) {
+        HashMap<ItemStack, Integer> requiredItems = new HashMap<>();
+        for (int i = 0; i < instance.getRecipeItems().length; i++) {
+            final ItemStack requested = instance.getRecipeItems()[i];
+            if (requested != null) {
+                requiredItems.merge(requested, requested.getAmount() * blueprintAmount, Integer::sum);
+            }
+        }
+
+        for (Map.Entry<ItemStack, Integer> entry : requiredItems.entrySet()) {
+            if (!root.contains(new ItemRequest(entry.getKey(), entry.getValue()))) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_ITEMS_IN_NETWORK);
+                return false;
+            }
+        }
         return true;
     }
 

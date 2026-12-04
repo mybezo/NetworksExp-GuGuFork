@@ -198,6 +198,8 @@ public class ExpansionItemStacks {
     public static final SlimefunItemStack PRESSURE_CHAMBER_RECIPE_ENCODER = Theme.random(
         Lang.getItem("NTW_EXPANSION_PRESSURE_CHAMBER_RECIPE_ENCODER", Material.STICKY_PISTON), Theme.MACHINE);
     // Auto Crafters
+    public static final SlimefunItemStack TIMED_AUTO_CRAFTER =
+        Theme.random(Lang.getItem("NTW_EXPANSION_TIMED_AUTO_CRAFTER", Material.SHROOMLIGHT), Theme.MACHINE);
     public static final SlimefunItemStack AUTO_MAGIC_WORKBENCH =
         Theme.random(Lang.getItem("NTW_EXPANSION_AUTO_MAGIC_WORKBENCH", Material.BOOKSHELF), Theme.MACHINE);
     public static final SlimefunItemStack AUTO_MAGIC_WORKBENCH_WITHHOLDING = Theme.random(

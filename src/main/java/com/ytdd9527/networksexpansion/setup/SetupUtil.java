@@ -234,6 +234,7 @@ public class SetupUtil {
             ExpansionItems.JUICER_RECIPE_ENCODER.registerThis(),
             ExpansionItems.ORE_CRUSHER_RECIPE_ENCODER.registerThis(),
             ExpansionItems.PRESSURE_CHAMBER_RECIPE_ENCODER.registerThis(),
+            ExpansionItems.TIMED_AUTO_CRAFTER.registerThis(),
             ExpansionItems.AUTO_MAGIC_WORKBENCH.registerThis(),
             ExpansionItems.AUTO_ARMOR_FORGE.registerThis(),
             ExpansionItems.AUTO_SMELTERY.registerThis(),

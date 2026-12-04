@@ -2877,6 +2877,15 @@ items:
       - ""
       - "&7Power: &f2,000 J &7per encode"
 
+  NTW_EXPANSION_TIMED_AUTO_CRAFTER:
+    name: "Network Timed Auto Crafter"
+    lore:
+      - "&7Crafts from a Crafting Blueprint, but takes"
+      - "&7a fixed time for every craft"
+      - ""
+      - "&7Time: &f15 s &7per craft"
+      - "&7Power: &f300 J &7per craft"
+
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "Network Auto Magic Workbench"
     lore:

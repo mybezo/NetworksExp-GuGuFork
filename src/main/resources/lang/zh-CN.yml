@@ -2932,6 +2932,15 @@ items:
       - ""
       - "<click_info>网络电力消耗: &72,000 每次编码"
 
+  NTW_EXPANSION_TIMED_AUTO_CRAFTER:
+    name: "网络定时自动合成机"
+    lore:
+      - "需要合成蓝图才能工作，"
+      - "每次合成需要固定的时间"
+      - ""
+      - "<click_info>每次合成时间: &715 秒"
+      - "<click_info>网络电力消耗: &7300 每次合成"
+
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "网络自动魔法工作台"
     lore:
