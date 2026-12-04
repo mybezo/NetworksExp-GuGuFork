@@ -139,6 +139,19 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         boolean checkPower,
         @Nullable ItemStack knownBlueprint,
         @Nullable BlueprintInstance knownInstance) {
+        return prepare(blockMenu, checkPower, knownBlueprint, knownInstance, 0);
+    }
+
+    /**
+     * @param forcedAmount how many crafts to prepare for, or 0 to take it from the blueprints in the slot (a crafter
+     *                     that was already paid for a number of crafts must not craft more if the stack grew since)
+     */
+    protected @Nullable CraftContext prepare(
+        @NotNull BlockMenu blockMenu,
+        boolean checkPower,
+        @Nullable ItemStack knownBlueprint,
+        @Nullable BlueprintInstance knownInstance,
+        int forcedAmount) {
 
         releaseCache(blockMenu);
 
@@ -217,7 +230,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         }
 
         final ItemStack output = blockMenu.getItemInSlot(OUTPUT_SLOT);
-        int blueprintAmount = canBlueprintStack() ? blueprint.getAmount() : 1;
+        int blueprintAmount = forcedAmount > 0 ? forcedAmount : canBlueprintStack() ? blueprint.getAmount() : 1;
 
         ItemStack targetOutput = instance.getItemStack();
         if (output != null

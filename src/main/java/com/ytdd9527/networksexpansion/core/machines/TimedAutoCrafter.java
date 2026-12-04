@@ -52,11 +52,14 @@ public class TimedAutoCrafter extends AutoCrafter {
         /** the blueprint of the running craft and its recipe, so it is not read again when the craft ends */
         @Nullable ItemStack blueprint;
         @Nullable BlueprintInstance instance;
+        /** the number of crafts that was paid for */
+        int amount = 1;
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
     private final int seconds;
     private final @Nullable String recipeMachineId;
+    private final @NotNull String speedId;
 
     public TimedAutoCrafter(
         @NotNull ItemGroup itemGroup,
@@ -67,9 +70,27 @@ public class TimedAutoCrafter extends AutoCrafter {
         int seconds,
         @Nullable CraftType craftType,
         @Nullable String recipeMachineId) {
+        this(itemGroup, item, recipeType, recipe, chargePerCraft, seconds, craftType, recipeMachineId, null);
+    }
+
+    /**
+     * @param speedId the id used in {@code machine-speed.yml}, the id of the item if {@code null} (a stronger version
+     *                of a crafter uses the id of the first one, so both always have the same speed)
+     */
+    public TimedAutoCrafter(
+        @NotNull ItemGroup itemGroup,
+        @NotNull SlimefunItemStack item,
+        @NotNull RecipeType recipeType,
+        ItemStack @NotNull [] recipe,
+        int chargePerCraft,
+        int seconds,
+        @Nullable CraftType craftType,
+        @Nullable String recipeMachineId,
+        @Nullable String speedId) {
         super(itemGroup, item, recipeType, recipe, chargePerCraft, false, craftType);
         this.seconds = Math.max(1, seconds);
         this.recipeMachineId = recipeMachineId;
+        this.speedId = speedId == null ? item.getItemId() : speedId;
     }
 
     /**
@@ -89,7 +110,7 @@ public class TimedAutoCrafter extends AutoCrafter {
     @Override
     public void postRegister() {
         super.postRegister();
-        SpeedHook.register(getId());
+        SpeedHook.register(speedId);
     }
 
     @Override
@@ -130,8 +151,15 @@ public class TimedAutoCrafter extends AutoCrafter {
     }
 
     private boolean start(@NotNull BlockMenu blockMenu, @NotNull State state) {
-        final CraftContext context = prepare(blockMenu, true);
+        final CraftContext context = prepare(blockMenu, false);
         if (context == null) {
+            return false;
+        }
+
+        // the energy of every craft of the stack, whatever the speed is
+        final long charge = (long) this.chargePerCraft * context.blueprintAmount();
+        if (context.root().getRootPower() < charge) {
+            sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
             return false;
         }
 
@@ -141,9 +169,10 @@ public class TimedAutoCrafter extends AutoCrafter {
 
         state.blueprint = context.blueprint().clone();
         state.instance = context.instance();
-        context.root().removeRootPower(this.chargePerCraft);
+        state.amount = context.blueprintAmount();
+        context.root().removeRootPower(charge);
         // two ticks per second, the same conversion the machine recipes use
-        state.remaining = Math.max(1, SpeedHook.ticks(getId(), seconds * 2));
+        state.remaining = Math.max(1, SpeedHook.ticks(speedId, seconds * 2));
         state.working = true;
         sendFeedback(blockMenu.getLocation(), FeedbackType.WORKING);
         return true;
@@ -151,7 +180,7 @@ public class TimedAutoCrafter extends AutoCrafter {
 
     private boolean finish(@NotNull BlockMenu blockMenu, @NotNull State state) {
         // the energy was paid when the craft started
-        final CraftContext context = prepare(blockMenu, false, state.blueprint, state.instance);
+        final CraftContext context = prepare(blockMenu, false, state.blueprint, state.instance, state.amount);
         if (context == null) {
             return false;
         }

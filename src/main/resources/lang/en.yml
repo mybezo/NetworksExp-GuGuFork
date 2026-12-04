@@ -2898,6 +2898,16 @@ items:
       - ""
       - "&7Power: &f2,000 J &7per encode"
 
+  NTW_EXPANSION_ADVANCED_TIMED_AUTO_CRAFTER:
+    name: "Advanced Network Electric Core Machine"
+    lore:
+      - "&7Crafts the items of the Electric Core Machine"
+      - "&7for a whole stack of Supreme Machine Blueprints"
+      - "&7(up to 64) in one go"
+      - ""
+      - "&7Time: &f15 s &7per stack"
+      - "&7Power: &f300 J &7per craft of the stack"
+
   NTW_EXPANSION_TIMED_AUTO_CRAFTER:
     name: "Network Electric Core Machine"
     lore:

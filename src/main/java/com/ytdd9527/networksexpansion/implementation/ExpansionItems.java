@@ -4,6 +4,7 @@ import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.StorageUnitType;
 import com.ytdd9527.networksexpansion.core.items.SpecialSlimefunItem;
 import com.ytdd9527.networksexpansion.core.machines.AdvancedAutoCrafter;
+import com.ytdd9527.networksexpansion.core.machines.AdvancedTimedAutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.TimedAutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.AutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.BlueprintEncoder;
@@ -348,6 +349,17 @@ public class ExpansionItems {
         CraftType.PRESSURE_CHAMBER);
     
     // Auto Crafters
+    public static final AdvancedTimedAutoCrafter ADVANCED_TIMED_AUTO_CRAFTER = new AdvancedTimedAutoCrafter(
+        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
+        ExpansionItemStacks.ADVANCED_TIMED_AUTO_CRAFTER,
+        ExpansionWorkbench.TYPE,
+        ExpansionRecipes.ADVANCED_TIMED_AUTO_CRAFTER,
+        300,
+        15,
+        null,
+        "SUPREME_ELECTRIC_CORE_I",
+        ExpansionItemStacks.TIMED_AUTO_CRAFTER.getItemId());
+
     public static final TimedAutoCrafter TIMED_AUTO_CRAFTER = new TimedAutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.TIMED_AUTO_CRAFTER,

@@ -2953,6 +2953,16 @@ items:
       - ""
       - "<click_info>网络电力消耗: &72,000 每次编码"
 
+  NTW_EXPANSION_ADVANCED_TIMED_AUTO_CRAFTER:
+    name: "高级网络电力核心机器"
+    lore:
+      - "使用一组 Supreme 机器蓝图"
+      - "(最多 64 个) 一次性制作"
+      - "电力核心机器可以制作的物品"
+      - ""
+      - "<click_info>每组合成时间: &715 秒"
+      - "<click_info>网络电力消耗: &7300 每次合成"
+
   NTW_EXPANSION_TIMED_AUTO_CRAFTER:
     name: "网络电力核心机器"
     lore:

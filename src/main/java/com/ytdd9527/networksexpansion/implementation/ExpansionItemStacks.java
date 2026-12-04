@@ -202,6 +202,8 @@ public class ExpansionItemStacks {
     public static final SlimefunItemStack SUPREME_MACHINE_RECIPE_ENCODER = Theme.random(
         Lang.getItem("NTW_EXPANSION_SUPREME_MACHINE_RECIPE_ENCODER", Material.BLAST_FURNACE), Theme.MACHINE);
     // Auto Crafters
+    public static final SlimefunItemStack ADVANCED_TIMED_AUTO_CRAFTER = Theme.random(
+        Lang.getItem("NTW_EXPANSION_ADVANCED_TIMED_AUTO_CRAFTER", enchanted(Material.SHROOMLIGHT)), Theme.MACHINE);
     public static final SlimefunItemStack TIMED_AUTO_CRAFTER =
         Theme.random(Lang.getItem("NTW_EXPANSION_TIMED_AUTO_CRAFTER", Material.SHROOMLIGHT), Theme.MACHINE);
     public static final SlimefunItemStack AUTO_MAGIC_WORKBENCH =

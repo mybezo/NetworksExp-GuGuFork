@@ -1644,6 +1644,25 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
 
+    // 64 of the Network Electric Core Machine in the middle, the Expansion Workbench takes the amounts into account
+    public static final ItemStack[] ADVANCED_TIMED_AUTO_CRAFTER = {
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        stack(ExpansionItemStacks.TIMED_AUTO_CRAFTER, 64),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
+        NetworkSlimefunItems.OPTIC_GLASS.getItem()
+    };
+
+    private static ItemStack stack(ItemStack item, int amount) {
+        final ItemStack copy = item.clone();
+        copy.setAmount(amount);
+        return copy;
+    }
+
     /**
      * An item of the Supreme addon, or a barrier if Supreme is not installed (so what needs it cannot be crafted).
      */
