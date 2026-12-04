@@ -126,6 +126,19 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
      * @return the checked state, or {@code null} after sending the feedback of the first thing that is missing
      */
     protected @Nullable CraftContext prepare(@NotNull BlockMenu blockMenu, boolean checkPower) {
+        return prepare(blockMenu, checkPower, null, null);
+    }
+
+    /**
+     * @param knownBlueprint the blueprint a caller already read, with {@code knownInstance} its recipe: as long as
+     *                       the blueprint in the slot is still the same item the slow reading of the blueprint
+     *                       is skipped
+     */
+    protected @Nullable CraftContext prepare(
+        @NotNull BlockMenu blockMenu,
+        boolean checkPower,
+        @Nullable ItemStack knownBlueprint,
+        @Nullable BlueprintInstance knownInstance) {
 
         releaseCache(blockMenu);
 
@@ -165,14 +178,19 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             }
         }
 
-        final SlimefunItem item = SlimefunItem.getByItem(blueprint);
+        BlueprintInstance instance;
+        if (knownInstance != null && knownBlueprint != null && blueprint.isSimilar(knownBlueprint)) {
+            instance = knownInstance;
+        } else {
+            final SlimefunItem item = SlimefunItem.getByItem(blueprint);
 
-        if (!isValidBlueprint(item)) {
-            sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
-            return null;
+            if (!isValidBlueprint(item)) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
+                return null;
+            }
+
+            instance = AutoCrafter.INSTANCE_MAP.get(blockMenu.getLocation());
         }
-
-        BlueprintInstance instance = AutoCrafter.INSTANCE_MAP.get(blockMenu.getLocation());
 
         if (instance == null) {
             final ItemMeta blueprintMeta = blueprint.getItemMeta();
@@ -204,14 +222,15 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             return null;
         }
 
-        return new CraftContext(root, instance, blueprintAmount, output);
+        return new CraftContext(root, instance, blueprintAmount, output, blueprint);
     }
 
     protected record CraftContext(
         @NotNull NetworkRoot root,
         @NotNull BlueprintInstance instance,
         int blueprintAmount,
-        @Nullable ItemStack output) {
+        @Nullable ItemStack output,
+        @NotNull ItemStack blueprint) {
     }
 
     @SuppressWarnings("DataFlowIssue")

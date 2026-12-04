@@ -4,6 +4,7 @@ import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.FeedbackType;
 import com.balugaq.netex.utils.SpeedHook;
 import io.github.sefiraat.networks.network.NetworkRoot;
+import io.github.sefiraat.networks.network.stackcaches.BlueprintInstance;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -45,6 +46,9 @@ public class TimedAutoCrafter extends AutoCrafter {
         int idle;
         /** the craft is paid for and runs or waits to be delivered */
         boolean working;
+        /** the blueprint of the running craft and its recipe, so it is not read again when the craft ends */
+        @Nullable ItemStack blueprint;
+        @Nullable BlueprintInstance instance;
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
@@ -84,7 +88,7 @@ public class TimedAutoCrafter extends AutoCrafter {
             if (state.remaining > 0) {
                 return;
             }
-            if (!finish(blockMenu)) {
+            if (!finish(blockMenu, state)) {
                 state.idle = RETRY_TICKS;
                 return;
             }
@@ -107,6 +111,8 @@ public class TimedAutoCrafter extends AutoCrafter {
             return false;
         }
 
+        state.blueprint = context.blueprint().clone();
+        state.instance = context.instance();
         context.root().removeRootPower(this.chargePerCraft);
         // two ticks per second, the same conversion the machine recipes use
         state.remaining = Math.max(1, SpeedHook.ticks(getId(), seconds * 2));
@@ -115,9 +121,9 @@ public class TimedAutoCrafter extends AutoCrafter {
         return true;
     }
 
-    private boolean finish(@NotNull BlockMenu blockMenu) {
+    private boolean finish(@NotNull BlockMenu blockMenu, @NotNull State state) {
         // the energy was paid when the craft started
-        final CraftContext context = prepare(blockMenu, false);
+        final CraftContext context = prepare(blockMenu, false, state.blueprint, state.instance);
         if (context == null) {
             return false;
         }
