@@ -337,7 +337,7 @@ public class ExpansionItems {
     public static final TimedAutoCrafter TIMED_AUTO_CRAFTER = new TimedAutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.TIMED_AUTO_CRAFTER,
-        ExpansionWorkbench.TYPE,
+        RecipeType.ENHANCED_CRAFTING_TABLE,
         ExpansionRecipes.TIMED_AUTO_CRAFTER,
         300,
         15,
