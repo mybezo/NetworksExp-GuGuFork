@@ -1883,6 +1883,31 @@ public class ExpansionRecipes {
         SlimefunItems.BASIC_CIRCUIT_BOARD
     };
 
+    // placeholder recipes of the Supreme blueprint path
+    public static final ItemStack[] SUPREME_MACHINE_BLUEPRINT = {
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.CRAFTING_BLUEPRINT.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        NetworkSlimefunItems.OPTIC_CABLE.getItem()
+    };
+
+    public static final ItemStack[] SUPREME_MACHINE_RECIPE_ENCODER = {
+        SlimefunItems.BASIC_CIRCUIT_BOARD,
+        SlimefunItems.ANDROID_MEMORY_CORE,
+        SlimefunItems.BASIC_CIRCUIT_BOARD,
+        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        NetworkSlimefunItems.NETWORK_RECIPE_ENCODER.getItem(),
+        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        SlimefunItems.BASIC_CIRCUIT_BOARD,
+        SlimefunItems.CARGO_MOTOR,
+        SlimefunItems.BASIC_CIRCUIT_BOARD
+    };
+
     public static final ItemStack[] ORE_CRUSHER_BLUEPRINT = {
         SlimefunItems.BASIC_CIRCUIT_BOARD,
         new ItemStack(Material.NETHER_BRICK_FENCE),

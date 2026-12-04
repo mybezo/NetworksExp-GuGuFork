@@ -12,6 +12,7 @@ import com.balugaq.netex.api.helpers.SupportedOreCrusherRecipes;
 import com.balugaq.netex.api.helpers.SupportedPressureChamberRecipes;
 import com.balugaq.netex.api.helpers.SupportedQuantumWorkbenchRecipes;
 import com.balugaq.netex.api.helpers.SupportedSmelteryRecipes;
+import com.balugaq.netex.api.helpers.SupportedSupremeRecipes;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
@@ -35,6 +36,7 @@ public class RecipeEntries {
         loadRecipe(SupportedPressureChamberRecipes.getRecipes());
         loadRecipe(SupportedQuantumWorkbenchRecipes.getRecipes());
         loadRecipe(SupportedSmelteryRecipes.getRecipes());
+        loadRecipe(SupportedSupremeRecipes.getRecipes());
         // copy more ae
     }
 

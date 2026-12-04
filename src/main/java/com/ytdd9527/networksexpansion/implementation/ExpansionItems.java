@@ -241,6 +241,13 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_BLUEPRINT,
         CraftType.JUICER);
 
+    public static final Blueprint SUPREME_MACHINE_BLUEPRINT = new Blueprint(
+        ExpansionItemsMenus.MENU_ITEMS,
+        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        RecipeType.ENHANCED_CRAFTING_TABLE,
+        ExpansionRecipes.SUPREME_MACHINE_BLUEPRINT,
+        CraftType.SUPREME_MACHINE);
+
     public static final Blueprint ORE_CRUSHER_BLUEPRINT = new Blueprint(
         ExpansionItemsMenus.MENU_ITEMS,
         ExpansionItemStacks.ORE_CRUSHER_BLUEPRINT,
@@ -319,6 +326,13 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_RECIPE_ENCODER,
         CraftType.JUICER);
 
+    public static final BlueprintEncoder SUPREME_MACHINE_RECIPE_ENCODER = new BlueprintEncoder(
+        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
+        ExpansionItemStacks.SUPREME_MACHINE_RECIPE_ENCODER,
+        RecipeType.ENHANCED_CRAFTING_TABLE,
+        ExpansionRecipes.SUPREME_MACHINE_RECIPE_ENCODER,
+        CraftType.SUPREME_MACHINE);
+
     public static final BlueprintEncoder ORE_CRUSHER_RECIPE_ENCODER = new BlueprintEncoder(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.ORE_CRUSHER_RECIPE_ENCODER,
@@ -341,7 +355,7 @@ public class ExpansionItems {
         ExpansionRecipes.TIMED_AUTO_CRAFTER,
         300,
         15,
-        CraftType.CRAFTING);
+        null);
 
     public static final AutoCrafter AUTO_MAGIC_WORKBENCH = new AutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,

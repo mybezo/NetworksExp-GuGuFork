@@ -2877,6 +2877,21 @@ items:
       - ""
       - "&7Power: &f2,000 J &7per encode"
 
+  NTW_EXPANSION_SUPREME_MACHINE_BLUEPRINT:
+    name: "Supreme Machine Blueprint"
+    lore:
+      - "&7Blank blueprint"
+      - ""
+      - "&7Stores one Supreme machine recipe"
+
+  NTW_EXPANSION_SUPREME_MACHINE_RECIPE_ENCODER:
+    name: "Network Supreme Machine Recipe Encoder"
+    lore:
+      - "&7Turns input items into a"
+      - "&7Supreme Machine Blueprint"
+      - ""
+      - "&7Power: &f2,000 J &7per encode"
+
   NTW_EXPANSION_TIMED_AUTO_CRAFTER:
     name: "Network Timed Auto Crafter"
     lore:

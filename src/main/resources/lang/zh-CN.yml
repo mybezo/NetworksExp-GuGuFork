@@ -2932,6 +2932,21 @@ items:
       - ""
       - "<click_info>网络电力消耗: &72,000 每次编码"
 
+  NTW_EXPANSION_SUPREME_MACHINE_BLUEPRINT:
+    name: "Supreme 机器蓝图"
+    lore:
+      - "空白蓝图"
+      - ""
+      - "可以存储一个 Supreme 机器配方"
+
+  NTW_EXPANSION_SUPREME_MACHINE_RECIPE_ENCODER:
+    name: "网络 Supreme 机器配方编码器"
+    lore:
+      - "可以根据输入的物品来制作"
+      - "Supreme 机器蓝图"
+      - ""
+      - "<click_info>网络电力消耗: &72,000 每次编码"
+
   NTW_EXPANSION_TIMED_AUTO_CRAFTER:
     name: "网络定时自动合成机"
     lore:
