@@ -1909,7 +1909,7 @@ public class ExpansionRecipes {
         SlimefunItems.BASIC_CIRCUIT_BOARD,
         SlimefunItems.ANDROID_MEMORY_CORE,
         SlimefunItems.BASIC_CIRCUIT_BOARD,
-        null,
+        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
         NetworkSlimefunItems.NETWORK_RECIPE_ENCODER.getItem(),
         ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
         SlimefunItems.BASIC_CIRCUIT_BOARD,
