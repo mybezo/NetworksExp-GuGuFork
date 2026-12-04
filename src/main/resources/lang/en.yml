@@ -2899,10 +2899,11 @@ items:
       - "&7Power: &f2,000 J &7per encode"
 
   NTW_EXPANSION_TIMED_AUTO_CRAFTER:
-    name: "Network Timed Auto Crafter"
+    name: "Network Electric Core Machine"
     lore:
-      - "&7Crafts from a Crafting Blueprint, but takes"
-      - "&7a fixed time for every craft"
+      - "&7Crafts the items of the Electric Core"
+      - "&7Machine from a Supreme Machine Blueprint,"
+      - "&7taking the ingredients from the network"
       - ""
       - "&7Time: &f15 s &7per craft"
       - "&7Power: &f300 J &7per craft"

@@ -4,6 +4,7 @@ import com.ytdd9527.networksexpansion.api.cell.CellTier;
 import io.github.sefiraat.networks.slimefun.NetworkSlimefunItems;
 import io.github.sefiraat.networks.slimefun.NetworksSlimefunItemStacks;
 import io.github.thebusybiscuit.slimefun4.implementation.SlimefunItems;
+import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
@@ -1636,12 +1637,20 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_CABLE.getItem(),
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
         NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
+        supremeItem("SUPREME_ELECTRIC_CORE_I"),
         NetworkSlimefunItems.OPTIC_CABLE.getItem(),
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        SlimefunItems.ELECTRIC_MOTOR,
+        NetworkSlimefunItems.SIMPLE_NANOBOTS.getItem(),
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
+
+    /**
+     * An item of the Supreme addon, or a barrier if Supreme is not installed (so what needs it cannot be crafted).
+     */
+    private static ItemStack supremeItem(String id) {
+        final SlimefunItem item = SlimefunItem.getById(id);
+        return item == null ? new ItemStack(Material.BARRIER) : item.getItem();
+    }
 
     public static final ItemStack[] AUTO_MAGIC_WORKBENCH = {
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
@@ -1883,24 +1892,24 @@ public class ExpansionRecipes {
         SlimefunItems.BASIC_CIRCUIT_BOARD
     };
 
-    // placeholder recipes of the Supreme blueprint path
+    // the recipe of the Supreme Core Fabricator, with the Crafting Blueprint in place of the iron bars
     public static final ItemStack[] SUPREME_MACHINE_BLUEPRINT = {
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
+        new ItemStack(Material.SHROOMLIGHT),
+        new ItemStack(Material.ORANGE_STAINED_GLASS),
+        new ItemStack(Material.SHROOMLIGHT),
         NetworkSlimefunItems.CRAFTING_BLUEPRINT.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem()
+        new ItemStack(Material.IRON_TRAPDOOR),
+        NetworkSlimefunItems.CRAFTING_BLUEPRINT.getItem(),
+        new ItemStack(Material.GOLD_BLOCK),
+        new ItemStack(Material.DISPENSER),
+        new ItemStack(Material.GOLD_BLOCK)
     };
 
     public static final ItemStack[] SUPREME_MACHINE_RECIPE_ENCODER = {
         SlimefunItems.BASIC_CIRCUIT_BOARD,
         SlimefunItems.ANDROID_MEMORY_CORE,
         SlimefunItems.BASIC_CIRCUIT_BOARD,
-        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        null,
         NetworkSlimefunItems.NETWORK_RECIPE_ENCODER.getItem(),
         ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
         SlimefunItems.BASIC_CIRCUIT_BOARD,

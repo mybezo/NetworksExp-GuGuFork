@@ -2,11 +2,13 @@ package com.ytdd9527.networksexpansion.core.machines;
 
 import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.FeedbackType;
+import com.balugaq.netex.api.helpers.SupportedSupremeRecipes;
 import com.balugaq.netex.utils.SpeedHook;
 import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.sefiraat.networks.network.stackcaches.BlueprintInstance;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
+import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
@@ -54,6 +56,7 @@ public class TimedAutoCrafter extends AutoCrafter {
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
     private final int seconds;
+    private final @Nullable String recipeMachineId;
 
     public TimedAutoCrafter(
         @NotNull ItemGroup itemGroup,
@@ -62,9 +65,25 @@ public class TimedAutoCrafter extends AutoCrafter {
         ItemStack @NotNull [] recipe,
         int chargePerCraft,
         int seconds,
-        @Nullable CraftType craftType) {
+        @Nullable CraftType craftType,
+        @Nullable String recipeMachineId) {
         super(itemGroup, item, recipeType, recipe, chargePerCraft, false, craftType);
         this.seconds = Math.max(1, seconds);
+        this.recipeMachineId = recipeMachineId;
+    }
+
+    /**
+     * Only the items that the machine with {@code recipeMachineId} makes can be crafted here (every blueprint is
+     * accepted if the crafter has no such machine).
+     */
+    @Override
+    protected boolean acceptsInstance(@NotNull BlueprintInstance instance) {
+        if (recipeMachineId == null) {
+            return true;
+        }
+        final ItemStack result = instance.getItemStack();
+        final SlimefunItem resultItem = result == null ? null : SlimefunItem.getByItem(result);
+        return resultItem != null && SupportedSupremeRecipes.outputsOf(recipeMachineId).contains(resultItem.getId());
     }
 
     @Override

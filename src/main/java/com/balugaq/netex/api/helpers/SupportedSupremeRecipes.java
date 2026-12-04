@@ -29,6 +29,8 @@ public final class SupportedSupremeRecipes {
 
     private static final String RECIPES_FIELD = "machineRecipes";
     private static final Map<ItemStack[], ItemStack> RECIPES = new LinkedHashMap<>();
+    /** machine id -> ids of the Slimefun items its recipes make */
+    private static final Map<String, Set<String>> OUTPUTS_BY_MACHINE = new HashMap<>();
 
     static {
         final Set<String> seen = new HashSet<>();
@@ -41,8 +43,13 @@ public final class SupportedSupremeRecipes {
                 if (recipes == null) {
                     continue;
                 }
+                final Set<String> outputs = OUTPUTS_BY_MACHINE.computeIfAbsent(item.getId(), id -> new HashSet<>());
                 for (Object recipe : recipes) {
-                    read(recipe, seen);
+                    final ItemStack output = read(recipe, seen);
+                    final SlimefunItem outputItem = output == null ? null : SlimefunItem.getByItem(output);
+                    if (outputItem != null) {
+                        outputs.add(outputItem.getId());
+                    }
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -60,26 +67,29 @@ public final class SupportedSupremeRecipes {
         }
     }
 
-    private static void read(Object recipe, @NotNull Set<String> seen) throws ReflectiveOperationException {
+    /**
+     * @return the result of the recipe, or {@code null} if it does not fit a blueprint
+     */
+    private static ItemStack read(Object recipe, @NotNull Set<String> seen) throws ReflectiveOperationException {
         final Method getInput = recipe.getClass().getMethod("getInput");
         final Method getOutput = recipe.getClass().getMethod("getOutput");
         final ItemStack[] rawInput = (ItemStack[]) getInput.invoke(recipe);
         final ItemStack[] rawOutput = (ItemStack[]) getOutput.invoke(recipe);
         if (rawInput == null || rawOutput == null || rawInput.length > 9) {
-            return;
+            return null;
         }
 
         ItemStack output = null;
         for (ItemStack stack : rawOutput) {
             if (stack != null) {
                 if (output != null) {
-                    return;
+                    return null;
                 }
                 output = stack;
             }
         }
         if (output == null) {
-            return;
+            return null;
         }
 
         final ItemStack[] input = new ItemStack[9];
@@ -93,6 +103,15 @@ public final class SupportedSupremeRecipes {
         if (seen.add(key.toString())) {
             RECIPES.put(input, output.clone());
         }
+        return output;
+    }
+
+    /**
+     * @param machineId the id of a Supreme machine
+     * @return the ids of the Slimefun items the recipes of that machine make, empty if it has none
+     */
+    public static @NotNull Set<String> outputsOf(@NotNull String machineId) {
+        return OUTPUTS_BY_MACHINE.getOrDefault(machineId, Set.of());
     }
 
     public static @NotNull Map<ItemStack[], ItemStack> getRecipes() {

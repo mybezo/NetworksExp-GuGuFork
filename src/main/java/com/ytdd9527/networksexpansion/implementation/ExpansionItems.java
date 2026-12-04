@@ -355,7 +355,8 @@ public class ExpansionItems {
         ExpansionRecipes.TIMED_AUTO_CRAFTER,
         300,
         15,
-        null);
+        null,
+        "SUPREME_ELECTRIC_CORE_I");
 
     public static final AutoCrafter AUTO_MAGIC_WORKBENCH = new AutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,

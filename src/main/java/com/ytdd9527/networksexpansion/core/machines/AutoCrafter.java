@@ -179,7 +179,9 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         }
 
         BlueprintInstance instance;
+        boolean known = false;
         if (knownInstance != null && knownBlueprint != null && blueprint.isSimilar(knownBlueprint)) {
+            known = true;
             instance = knownInstance;
         } else {
             final SlimefunItem item = SlimefunItem.getByItem(blueprint);
@@ -207,6 +209,11 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
 
             setCache(blockMenu, instance2);
             instance = instance2;
+        }
+
+        if (!known && !acceptsInstance(instance)) {
+            sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
+            return null;
         }
 
         final ItemStack output = blockMenu.getItemInSlot(OUTPUT_SLOT);
@@ -367,6 +374,13 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 return new int[0];
             }
         };
+    }
+
+    /**
+     * Lets a crafter refuse the recipe of a blueprint, for example one that makes an item the crafter must not make.
+     */
+    protected boolean acceptsInstance(@NotNull BlueprintInstance instance) {
+        return true;
     }
 
     public boolean isValidBlueprint(SlimefunItem item) {
