@@ -101,8 +101,7 @@ public final class SupportedSupremeRecipes {
 
     public static boolean testRecipe(@NotNull ItemStack[] input, @NotNull ItemStack @NotNull [] recipe) {
         for (int test = 0; test < recipe.length; test++) {
-            // the amounts are not compared: the machine needs full stacks, the encoder only needs one of each
-            if (!StackUtils.itemsMatch(input[test], recipe[test], false, false)) {
+            if (!StackUtils.itemsMatch(input[test], recipe[test], false, true)) {
                 return false;
             }
         }
