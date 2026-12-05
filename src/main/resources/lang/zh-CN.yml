@@ -122,15 +122,17 @@ messages:
     wildchests-trigger-success: "WildChests 测试成功!"
     wildchests-trigger-failed: "WildChests 测试失败!"
     status_view: "位置 %s 反馈了信息: %s"
-  timed-crafter:
-    title: "&6机器数量: &f%s &7/ &f%s"
-    hint-add: "&7手持机器点击以放入 (右键: 1 个)"
-    hint-take: "&7空手点击以取出 (右键: 1 个, Shift: 全部)"
+  machine-case:
+    title: "&6机器: &f%s &7/ &f%s"
+    empty: "&c没有机器"
+    hint-add: "&7手持机器点击以放入 (右键: 1个)"
+    hint-take: "&7空手点击以取出 (右键: 1个, Shift: 全部)"
     hint-batch: "&7一次最多合成 &f%s &7次"
-    invalid: "<warning>这个槽位只能放入网络电力核心机器"
-    full: "<warning>合成机已满，最多可放入 %s 台机器"
-    locked: "<warning>合成机工作时无法取出机器"
-    inventory-full: "<warning>你的背包已满，其余的留在合成机中"
+    invalid: "<warning>此机器不能放入机箱"
+    other: "<warning>请先取出其他机器, 一个机箱只能放一种"
+    full: "<warning>机箱已满, 最多放 %s 台机器"
+    locked: "<warning>工作期间不能取出机器"
+    inventory-full: "<warning>背包已满, 剩余机器留在机箱中"
   commands:
     no-permission: "&c你没有权限执行该指令!"
     no-item-in-hand: "&c你必须在手上持有物品!"
@@ -2947,40 +2949,29 @@ items:
       - ""
       - "<click_info>网络电力消耗: &72,000 每次编码"
 
-  NTW_EXPANSION_SUPREME_MACHINE_BLUEPRINT:
-    name: "Supreme 机器蓝图"
+  NTW_EXPANSION_MACHINE_BLUEPRINT:
+    name: "机器蓝图"
     lore:
-      - "空白蓝图"
+      - "&7空白蓝图"
       - ""
-      - "可以存储一个 Supreme 机器配方"
+      - "&7存储一台机器的配方"
 
-  NTW_EXPANSION_SUPREME_MACHINE_RECIPE_ENCODER:
-    name: "网络 Supreme 机器配方编码器"
+  NTW_EXPANSION_MACHINE_RECIPE_ENCODER:
+    name: "网络机器配方编码器"
     lore:
-      - "可以根据输入的物品来制作"
-      - "Supreme 机器蓝图"
+      - "&7将输入物品转换为"
+      - "&7机器蓝图"
       - ""
-      - "<click_info>网络电力消耗: &72,000 每次编码"
+      - "&7能量: &f每次编码 2,000 J"
 
-  NTW_EXPANSION_ADVANCED_TIMED_AUTO_CRAFTER:
-    name: "高级网络电力核心机器"
+  NTW_EXPANSION_MACHINE_CASE:
+    name: "网络机器机箱"
     lore:
-      - "使用一组 Supreme 机器蓝图"
-      - "(最多 64 个) 一次性制作"
-      - "电力核心机器可以制作的物品"
+      - "&7可存放普通机器 (最多 4096 台)"
+      - "&7按机器蓝图一次性为每台机器合成一次,"
+      - "&7原料和能量取自网络"
       - ""
-      - "<click_info>每组合成时间: &715 秒"
-      - "<click_info>网络电力消耗: &7300 每次合成"
-
-  NTW_EXPANSION_TIMED_AUTO_CRAFTER:
-    name: "网络电力核心机器"
-    lore:
-      - "使用 Supreme 机器蓝图制作"
-      - "电力核心机器可以制作的物品，"
-      - "并从网络中获取材料"
-      - ""
-      - "<click_info>每次合成时间: &715 秒"
-      - "<click_info>网络电力消耗: &7300 每次合成"
+      - "&7时间和能量与内部机器相同"
 
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "网络自动魔法工作台"

@@ -220,7 +220,7 @@ public class SetupUtil {
             ExpansionItems.GRIND_STONE_BLUEPRINT.registerThis(),
             ExpansionItems.JUICER_BLUEPRINT.registerThis(),
             ExpansionItems.ORE_CRUSHER_BLUEPRINT.registerThis(),
-            ExpansionItems.SUPREME_MACHINE_BLUEPRINT.registerThis(),
+            ExpansionItems.MACHINE_BLUEPRINT.registerThis(),
             ExpansionItems.PRESSURE_CHAMBER_BLUEPRINT.registerThis());
 
         ExpansionItemsMenus.SUB_MENU_CORE_MACHINE.addTo(
@@ -234,10 +234,9 @@ public class SetupUtil {
             ExpansionItems.GRIND_STONE_RECIPE_ENCODER.registerThis(),
             ExpansionItems.JUICER_RECIPE_ENCODER.registerThis(),
             ExpansionItems.ORE_CRUSHER_RECIPE_ENCODER.registerThis(),
-            ExpansionItems.SUPREME_MACHINE_RECIPE_ENCODER.registerThis(),
+            ExpansionItems.MACHINE_RECIPE_ENCODER.registerThis(),
             ExpansionItems.PRESSURE_CHAMBER_RECIPE_ENCODER.registerThis(),
-            ExpansionItems.TIMED_AUTO_CRAFTER.registerThis(),
-            ExpansionItems.ADVANCED_TIMED_AUTO_CRAFTER.registerThis(),
+            ExpansionItems.MACHINE_CASE.registerThis(),
             ExpansionItems.AUTO_MAGIC_WORKBENCH.registerThis(),
             ExpansionItems.AUTO_ARMOR_FORGE.registerThis(),
             ExpansionItems.AUTO_SMELTERY.registerThis(),

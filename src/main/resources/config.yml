@@ -31,10 +31,15 @@ guide-show-item-id: false
 #   NTW_EXPANSION_LINE_TRANSFER_PUSHER: 4
 tick-intervals: {}
 
-# The Advanced Network Electric Core Machine holds a number of machines and crafts that many times in one go.
-# This is the most machines one crafter holds.
-timed-crafter:
+# The Network Machine Case holds regular machines (a counter, like a drawer) and crafts once per machine in one go.
+machine-case:
+  # the most machines one case holds
   max-machines: 4096
+  # the machines a case accepts (only machines whose recipes can be encoded into a Machine Blueprint)
+  machines:
+    - SUPREME_ELECTRIC_CORE_I
+    - SUPREME_ELECTRIC_CORE_II
+    - SUPREME_ELECTRIC_CORE_III
 
 # Pinyin search toggle: when disabled, item search only matches the original name, without pinyin / pinyin-initial matching (saves the runtime cost of the pinyin library).
 enable-pinyin-search: true

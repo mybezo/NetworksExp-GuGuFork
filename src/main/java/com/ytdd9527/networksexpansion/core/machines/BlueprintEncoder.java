@@ -160,7 +160,7 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
      * The encoder of the Supreme machine recipes has no recipe book.
      */
     private boolean hasRecipeBook() {
-        return this.craftType != CraftType.SUPREME_MACHINE;
+        return this.craftType != CraftType.MACHINE;
     }
 
     private @NotNull ItemStack bookSlotIcon() {

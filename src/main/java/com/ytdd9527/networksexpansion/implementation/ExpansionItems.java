@@ -4,8 +4,7 @@ import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.StorageUnitType;
 import com.ytdd9527.networksexpansion.core.items.SpecialSlimefunItem;
 import com.ytdd9527.networksexpansion.core.machines.AdvancedAutoCrafter;
-import com.ytdd9527.networksexpansion.core.machines.AdvancedTimedAutoCrafter;
-import com.ytdd9527.networksexpansion.core.machines.TimedAutoCrafter;
+import com.ytdd9527.networksexpansion.core.machines.MachineCase;
 import com.ytdd9527.networksexpansion.core.machines.AutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.BlueprintEncoder;
 import com.ytdd9527.networksexpansion.core.items.AuthorHead;
@@ -242,12 +241,12 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_BLUEPRINT,
         CraftType.JUICER);
 
-    public static final Blueprint SUPREME_MACHINE_BLUEPRINT = new Blueprint(
+    public static final Blueprint MACHINE_BLUEPRINT = new Blueprint(
         ExpansionItemsMenus.MENU_ITEMS,
-        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        ExpansionItemStacks.MACHINE_BLUEPRINT,
         RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.SUPREME_MACHINE_BLUEPRINT,
-        CraftType.SUPREME_MACHINE);
+        ExpansionRecipes.MACHINE_BLUEPRINT,
+        CraftType.MACHINE);
 
     public static final Blueprint ORE_CRUSHER_BLUEPRINT = new Blueprint(
         ExpansionItemsMenus.MENU_ITEMS,
@@ -327,12 +326,12 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_RECIPE_ENCODER,
         CraftType.JUICER);
 
-    public static final BlueprintEncoder SUPREME_MACHINE_RECIPE_ENCODER = new BlueprintEncoder(
+    public static final BlueprintEncoder MACHINE_RECIPE_ENCODER = new BlueprintEncoder(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.SUPREME_MACHINE_RECIPE_ENCODER,
+        ExpansionItemStacks.MACHINE_RECIPE_ENCODER,
         RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.SUPREME_MACHINE_RECIPE_ENCODER,
-        CraftType.SUPREME_MACHINE);
+        ExpansionRecipes.MACHINE_RECIPE_ENCODER,
+        CraftType.MACHINE);
 
     public static final BlueprintEncoder ORE_CRUSHER_RECIPE_ENCODER = new BlueprintEncoder(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
@@ -349,26 +348,12 @@ public class ExpansionItems {
         CraftType.PRESSURE_CHAMBER);
     
     // Auto Crafters
-    public static final AdvancedTimedAutoCrafter ADVANCED_TIMED_AUTO_CRAFTER = new AdvancedTimedAutoCrafter(
+    public static final MachineCase MACHINE_CASE = new MachineCase(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.ADVANCED_TIMED_AUTO_CRAFTER,
-        ExpansionWorkbench.TYPE,
-        ExpansionRecipes.ADVANCED_TIMED_AUTO_CRAFTER,
-        300,
-        15,
-        null,
-        "SUPREME_ELECTRIC_CORE_I",
-        ExpansionItemStacks.TIMED_AUTO_CRAFTER.getItemId());
-
-    public static final TimedAutoCrafter TIMED_AUTO_CRAFTER = new TimedAutoCrafter(
-        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.TIMED_AUTO_CRAFTER,
+        ExpansionItemStacks.MACHINE_CASE,
         RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.TIMED_AUTO_CRAFTER,
-        300,
-        15,
-        null,
-        "SUPREME_ELECTRIC_CORE_I");
+        ExpansionRecipes.MACHINE_CASE,
+        CraftType.MACHINE);
 
     public static final AutoCrafter AUTO_MAGIC_WORKBENCH = new AutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,

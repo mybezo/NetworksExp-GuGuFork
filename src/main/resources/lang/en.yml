@@ -122,15 +122,17 @@ messages:
     wildchests-trigger-success: "WildChests Test Successful!"
     wildchests-trigger-failed: "WildChests Test Failed!"
     status_view: "Location %s returned info: %s"
-  timed-crafter:
+  machine-case:
     title: "&6Machines: &f%s &7/ &f%s"
+    empty: "&cNo machines"
     hint-add: "&7Click with machines in your hand to add them (right click: 1)"
     hint-take: "&7Click with an empty hand to take them out (right click: 1, shift: all)"
     hint-batch: "&7Crafts up to &f%s &7times in one go"
-    invalid: "<warning>Only the Network Electric Core Machine can go in this slot"
-    full: "<warning>The crafter is full, it holds at most %s machines"
-    locked: "<warning>The machines cannot be taken out while the crafter is working"
-    inventory-full: "<warning>Your inventory is full, the rest stays in the crafter"
+    invalid: "<warning>This machine cannot go in the case"
+    other: "<warning>Take out the other machines first, a case holds one kind"
+    full: "<warning>The case is full, it holds at most %s machines"
+    locked: "<warning>The machines cannot be taken out while the case is working"
+    inventory-full: "<warning>Your inventory is full, the rest stays in the case"
   commands:
     no-permission: "&cYou do not have permission to execute this command!"
     no-item-in-hand: "&cYou must be holding an item!"
@@ -2892,40 +2894,30 @@ items:
       - ""
       - "&7Power: &f2,000 J &7per encode"
 
-  NTW_EXPANSION_SUPREME_MACHINE_BLUEPRINT:
-    name: "Supreme Machine Blueprint"
+  NTW_EXPANSION_MACHINE_BLUEPRINT:
+    name: "Machine Blueprint"
     lore:
       - "&7Blank blueprint"
       - ""
-      - "&7Stores one Supreme machine recipe"
+      - "&7Stores the recipe of one machine"
 
-  NTW_EXPANSION_SUPREME_MACHINE_RECIPE_ENCODER:
-    name: "Network Supreme Machine Recipe Encoder"
+  NTW_EXPANSION_MACHINE_RECIPE_ENCODER:
+    name: "Network Machine Recipe Encoder"
     lore:
       - "&7Turns input items into a"
-      - "&7Supreme Machine Blueprint"
+      - "&7Machine Blueprint"
       - ""
       - "&7Power: &f2,000 J &7per encode"
 
-  NTW_EXPANSION_ADVANCED_TIMED_AUTO_CRAFTER:
-    name: "Advanced Network Electric Core Machine"
+  NTW_EXPANSION_MACHINE_CASE:
+    name: "Network Machine Case"
     lore:
-      - "&7Crafts the items of the Electric Core Machine"
-      - "&7for a whole stack of Supreme Machine Blueprints"
-      - "&7(up to 64) in one go"
+      - "&7Holds regular machines (up to 4096)"
+      - "&7and crafts once per machine in one go"
+      - "&7from a Machine Blueprint, using the"
+      - "&7network for ingredients and energy"
       - ""
-      - "&7Time: &f15 s &7per stack"
-      - "&7Power: &f300 J &7per craft of the stack"
-
-  NTW_EXPANSION_TIMED_AUTO_CRAFTER:
-    name: "Network Electric Core Machine"
-    lore:
-      - "&7Crafts the items of the Electric Core"
-      - "&7Machine from a Supreme Machine Blueprint,"
-      - "&7taking the ingredients from the network"
-      - ""
-      - "&7Time: &f15 s &7per craft"
-      - "&7Power: &f300 J &7per craft"
+      - "&7Time and energy are those of the machine inside"
 
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "Network Auto Magic Workbench"

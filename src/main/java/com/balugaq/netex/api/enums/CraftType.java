@@ -44,7 +44,7 @@ public enum CraftType {
     PRESSURE_CHAMBER(SupportedPressureChamberRecipes::getRecipes, SupportedPressureChamberRecipes::testRecipe),
     QUANTUM_WORKBENCH(SupportedQuantumWorkbenchRecipes::getRecipes, SupportedQuantumWorkbenchRecipes::testRecipe),
     SMELTERY(SupportedSmelteryRecipes::getRecipes, SupportedSmelteryRecipes::testRecipe),
-    SUPREME_MACHINE(SupportedSupremeRecipes::getRecipes, SupportedSupremeRecipes::testRecipe);
+    MACHINE(SupportedSupremeRecipes::getRecipes, SupportedSupremeRecipes::testRecipe);
 
     // Built lazily: the Supported*Recipes classes scan the Slimefun registry when first loaded, so
     // resolving them while Networks itself is enabling would miss recipes of addons enabled later.

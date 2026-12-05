@@ -1632,44 +1632,18 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
 
-    public static final ItemStack[] TIMED_AUTO_CRAFTER = {
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        supremeItem("SUPREME_ELECTRIC_CORE_I"),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        NetworkSlimefunItems.SIMPLE_NANOBOTS.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem()
-    };
-
-    // 64 of the Network Electric Core Machine in the middle, the Expansion Workbench takes the amounts into account
-    public static final ItemStack[] ADVANCED_TIMED_AUTO_CRAFTER = {
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        stack(ExpansionItemStacks.TIMED_AUTO_CRAFTER, 64),
-        NetworkSlimefunItems.OPTIC_CABLE.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem(),
+    // Boosted Uranium x2, Network Auto Crafter x2, Advanced Nanobots x2, Network Pusher, Network Grabber
+    public static final ItemStack[] MACHINE_CASE = {
+        SlimefunItems.BOOSTED_URANIUM,
+        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
+        SlimefunItems.BOOSTED_URANIUM,
         NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
-        NetworkSlimefunItems.OPTIC_GLASS.getItem()
+        NetworkSlimefunItems.NETWORK_PUSHER.getItem(),
+        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
+        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
+        NetworkSlimefunItems.NETWORK_GRABBER.getItem(),
+        null
     };
-
-    private static ItemStack stack(ItemStack item, int amount) {
-        final ItemStack copy = item.clone();
-        copy.setAmount(amount);
-        return copy;
-    }
-
-    /**
-     * An item of the Supreme addon, or a barrier if Supreme is not installed (so what needs it cannot be crafted).
-     */
-    private static ItemStack supremeItem(String id) {
-        final SlimefunItem item = SlimefunItem.getById(id);
-        return item == null ? new ItemStack(Material.BARRIER) : item.getItem();
-    }
 
     public static final ItemStack[] AUTO_MAGIC_WORKBENCH = {
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
@@ -1912,7 +1886,7 @@ public class ExpansionRecipes {
     };
 
     // the recipe of the Supreme Core Fabricator, with the Crafting Blueprint in place of the iron bars
-    public static final ItemStack[] SUPREME_MACHINE_BLUEPRINT = {
+    public static final ItemStack[] MACHINE_BLUEPRINT = {
         new ItemStack(Material.SHROOMLIGHT),
         new ItemStack(Material.ORANGE_STAINED_GLASS),
         new ItemStack(Material.SHROOMLIGHT),
@@ -1924,13 +1898,13 @@ public class ExpansionRecipes {
         new ItemStack(Material.GOLD_BLOCK)
     };
 
-    public static final ItemStack[] SUPREME_MACHINE_RECIPE_ENCODER = {
+    public static final ItemStack[] MACHINE_RECIPE_ENCODER = {
         SlimefunItems.BASIC_CIRCUIT_BOARD,
         SlimefunItems.ANDROID_MEMORY_CORE,
         SlimefunItems.BASIC_CIRCUIT_BOARD,
-        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        ExpansionItemStacks.MACHINE_BLUEPRINT,
         NetworkSlimefunItems.NETWORK_RECIPE_ENCODER.getItem(),
-        ExpansionItemStacks.SUPREME_MACHINE_BLUEPRINT,
+        ExpansionItemStacks.MACHINE_BLUEPRINT,
         SlimefunItems.BASIC_CIRCUIT_BOARD,
         SlimefunItems.CARGO_MOTOR,
         SlimefunItems.BASIC_CIRCUIT_BOARD
