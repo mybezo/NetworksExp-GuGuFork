@@ -264,10 +264,13 @@ items:
     max-distance: 32
     rate: 2147483647
 
-# The Network Input Machine Case holds machines that take an item as input (the input is not used up).
+# The Network Input Machine Case holds machines that take an item as input (a catalyst like the Garden is not used up, a tool like the Aquarium wears down).
 # It uses machine-case.max-machines as the most items per counter.
 input-machine-case:
   machines:
     - SUPREME_VIRTUAL_GARDEN_I
     - SUPREME_VIRTUAL_GARDEN_II
     - SUPREME_VIRTUAL_GARDEN_III
+    - SUPREME_VIRTUAL_AQUARIUM_I
+    - SUPREME_VIRTUAL_AQUARIUM_II
+    - SUPREME_VIRTUAL_AQUARIUM_III

@@ -83,7 +83,9 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         if (usesBlueprintSlot()) {
             this.getSlotsToDrop().add(BLUEPRINT_SLOT);
         }
-        this.getSlotsToDrop().add(outputSlot());
+        if (outputSlot() >= 0) {
+            this.getSlotsToDrop().add(outputSlot());
+        }
 
         addItemHandler(new BlockTicker() {
             @Override
@@ -416,9 +418,11 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         if (checkSoftCellBan(blockMenu.getLocation(), root)) {
             return null;
         }
-        final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
-        if (stored != null && stored.getType() != Material.AIR) {
-            root.addItemStack(blockMenu.getLocation(), stored);
+        if (outputSlot() >= 0) {
+            final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
+            if (stored != null && stored.getType() != Material.AIR) {
+                root.addItemStack(blockMenu.getLocation(), stored);
+            }
         }
         return root;
     }
@@ -436,7 +440,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             io.github.sefiraat.networks.Networks.getInstance(), () -> at.getWorld().dropItemNaturally(at, item));
     }
 
-    /** The slot that holds the result when the network is full, a crafter with its own layout can move it. */
+    /** The slot that holds the result when the network is full, a crafter with its own layout can move it ({@code -1}: none). */
     protected int outputSlot() {
         return OUTPUT_SLOT;
     }

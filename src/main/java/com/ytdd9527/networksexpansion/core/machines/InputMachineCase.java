@@ -1,53 +1,97 @@
 package com.ytdd9527.networksexpansion.core.machines;
 
 import com.balugaq.netex.api.enums.FeedbackType;
-import com.balugaq.netex.utils.BlockMenuUtil;
+import com.balugaq.netex.utils.Lang;
 import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
+import io.github.sefiraat.networks.NetworkStorage;
 import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.network.NetworkRoot;
+import io.github.sefiraat.networks.network.NodeDefinition;
+import io.github.sefiraat.networks.network.stackcaches.ItemRequest;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
+import io.github.thebusybiscuit.slimefun4.core.attributes.RecipeDisplayItem;
+import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
+import io.github.thebusybiscuit.slimefun4.utils.ChestMenuUtils;
+import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
+import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
+import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.MachineRecipe;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Like the {@link MachineCase}, for machines that take an item as input and make something from it (a Virtual
- * Garden: a carrot makes a carrot) instead of crafting from a blueprint.
+ * Like the {@link MachineCase}, for machines that take an item as input and make something from it, without a
+ * blueprint. How the input is used depends on the machine:
  *
- * <p>The left slot is a counter of that input, the right one of the machines, the middle shows the progress. Like
- * in the machine, the input is not used up: a machine runs for every input item, so with 100 machines and 60
- * inputs 60 of them run. Both counters are locked while a craft runs, so the same items cannot run several cases
- * at once.</p>
+ * <ul>
+ *   <li>a machine like the Virtual Garden does not use the input up, one machine runs for every input item;</li>
+ *   <li>a machine like the Virtual Aquarium wears its input tool down, 2 durability per craft, and makes one of
+ *   its results at random for every craft.</li>
+ * </ul>
+ *
+ * <p>The left slot is the input. An item that the network holds is <b>registered</b>: the case reads the stock
+ * from the network and takes what a batch needs when it ends, so nothing is parked in the case. An item that the
+ * network does not hold is added to a counter by hand instead. The right slot is the counter of machines, the
+ * middle one shows the progress. Both counters and the registration are locked while a craft runs, so the same
+ * items cannot run several cases at once.</p>
+ *
+ * <p>What the network has no room for is kept in the case and sent again, and is saved with the block. The
+ * contents stay in the dropped item when the block is broken.</p>
  */
 public class InputMachineCase extends AutoCrafter {
 
     public static final int INPUT_SLOT = BLUEPRINT_SLOT;
+    public static final int STATUS_SLOT = 4;
     public static final int PROGRESS_SLOT = MachineCase.PROGRESS_SLOT;
     public static final int MACHINE_SLOT = MachineCase.MACHINE_SLOT;
-    public static final int OVERFLOW_SLOT = MachineCase.OVERFLOW_SLOT;
+    public static final int DELIVERY_SLOT = 22;
+
+    private static final String REG_KEY = "case_reg";
+    private static final String POOL_KEY = "case_pool";
+    private static final String POOL_ID_KEY = "case_pool_id";
+    private static final String PENDING_KEY = "case_pending";
+    private static final List<String> DATA_KEYS = List.of(
+        "case_machine_count", "case_machine_id", "case_input_count", "case_input_id",
+        REG_KEY, POOL_KEY, POOL_ID_KEY, PENDING_KEY);
 
     private static final String ALLOWED_KEY = "input-machine-case.machines";
-    private static final List<String> DEFAULT_ALLOWED =
-        List.of("SUPREME_VIRTUAL_GARDEN_I", "SUPREME_VIRTUAL_GARDEN_II", "SUPREME_VIRTUAL_GARDEN_III");
+    private static final List<String> DEFAULT_ALLOWED = List.of(
+        "SUPREME_VIRTUAL_GARDEN_I", "SUPREME_VIRTUAL_GARDEN_II", "SUPREME_VIRTUAL_GARDEN_III",
+        "SUPREME_VIRTUAL_AQUARIUM_I", "SUPREME_VIRTUAL_AQUARIUM_II", "SUPREME_VIRTUAL_AQUARIUM_III");
     private static final String PREFIX = "input-case";
 
-    /** machine id -> what its recipes make from an input material */
-    private static final Map<String, Map<Material, ItemStack>> RECIPES = new ConcurrentHashMap<>();
+    /** what a machine makes from an input: the results (a result is picked by weight when {@code weighted}) */
+    private record Recipe(boolean weighted, List<ItemStack> outputs) {
+    }
+
+    /** machine id -> input material -> recipe */
+    private static final Map<String, Map<Material, Recipe>> RECIPES = new ConcurrentHashMap<>();
+
+    private enum Status { IDLE, WORKING, NO_MACHINES, NO_INPUT, NO_POWER, NO_NETWORK, WAITING }
 
     private static final class State {
         int remaining;
@@ -56,6 +100,9 @@ public class InputMachineCase extends AutoCrafter {
         int amount = 1;
         int total = 1;
         @Nullable Material input;
+        Status status = Status.IDLE;
+        long a;
+        long b;
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
@@ -64,13 +111,13 @@ public class InputMachineCase extends AutoCrafter {
         INPUT_SLOT,
         "case_input",
         PREFIX,
-        InputMachineCase::inputIdOf,
+        stack -> {
+            final Material material = allowedInput(stack);
+            return material == null ? null : material.name();
+        },
         id -> {
-            try {
-                return new ItemStack(Material.valueOf(id));
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
+            final Material material = Material.getMaterial(id);
+            return material == null ? null : new ItemStack(material);
         },
         MachineCase::maxMachines,
         this::isWorking);
@@ -106,9 +153,10 @@ public class InputMachineCase extends AutoCrafter {
         return false;
     }
 
+    /** there is no slot for what the network cannot take, it is kept in the block data instead */
     @Override
     protected int outputSlot() {
-        return OVERFLOW_SLOT;
+        return -1;
     }
 
     public static @NotNull List<String> allowedMachines() {
@@ -118,19 +166,27 @@ public class InputMachineCase extends AutoCrafter {
 
     // ---- the recipes of the machines ----
 
-    /** what the machine makes from each input material, read from the display recipes (input, output, ...) */
-    private static @NotNull Map<Material, ItemStack> recipesOf(@NotNull String machineId) {
+    private static boolean isAquarium(@NotNull String machineId) {
+        return machineId.contains("AQUARIUM");
+    }
+
+    private static @NotNull Map<Material, Recipe> recipesOf(@NotNull String machineId) {
         return RECIPES.computeIfAbsent(machineId, id -> {
-            final Map<Material, ItemStack> map = new HashMap<>();
+            final Map<Material, Recipe> map = new HashMap<>();
             final SlimefunItem machine = SlimefunItem.getById(id);
-            if (machine instanceof RecipeDisplayItem displayItem) {
+            if (machine == null) {
+                return map;
+            }
+            if (isAquarium(id)) {
+                readAquarium(machine, map);
+            } else if (machine instanceof RecipeDisplayItem displayItem) {
+                // display recipes: input, output, input, output, ...
                 final List<ItemStack> display = displayItem.getDisplayRecipes();
                 for (int i = 0; i + 1 < display.size(); i += 2) {
                     final ItemStack in = display.get(i);
                     final ItemStack out = display.get(i + 1);
                     if (in != null && out != null) {
-                        final ItemStack result = new ItemStack(out.getType());
-                        map.putIfAbsent(in.getType(), result);
+                        map.putIfAbsent(in.getType(), new Recipe(false, List.of(new ItemStack(out.getType()))));
                     }
                 }
             }
@@ -138,17 +194,175 @@ public class InputMachineCase extends AutoCrafter {
         });
     }
 
+    /** the recipes of the aquarium are in a private set of the machine: input tool, results with their weight */
+    private static void readAquarium(@NotNull SlimefunItem machine, @NotNull Map<Material, Recipe> map) {
+        try {
+            Field field = null;
+            for (Class<?> type = machine.getClass(); type != null && field == null; type = type.getSuperclass()) {
+                try {
+                    field = type.getDeclaredField("virtualAquariumMachineRecipe");
+                } catch (NoSuchFieldException ignored) {
+                    // look in the parent
+                }
+            }
+            if (field == null) {
+                return;
+            }
+            field.setAccessible(true);
+            for (Object entry : (Set<?>) field.get(machine)) {
+                final MachineRecipe recipe = (MachineRecipe) entry;
+                if (recipe.getInput().length == 0 || recipe.getInput()[0] == null) {
+                    continue;
+                }
+                final List<ItemStack> outputs = new ArrayList<>();
+                for (ItemStack out : recipe.getOutput()) {
+                    if (out != null) {
+                        outputs.add(out.clone());
+                    }
+                }
+                map.putIfAbsent(recipe.getInput()[0].getType(), new Recipe(true, outputs));
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Networks.getInstance().getLogger().log(java.util.logging.Level.WARNING,
+                "Could not read the recipes of the " + machine.getId(), e);
+        }
+    }
+
     /** a plain item (no name, no lore, no Slimefun item) that a machine of the list can use */
-    private static @Nullable String inputIdOf(@Nullable ItemStack stack) {
+    private static @Nullable Material allowedInput(@Nullable ItemStack stack) {
         if (stack == null || stack.getType().isAir() || stack.hasItemMeta() || SlimefunItem.getByItem(stack) != null) {
             return null;
         }
         for (String machine : allowedMachines()) {
             if (recipesOf(machine).containsKey(stack.getType())) {
-                return stack.getType().name();
+                return stack.getType();
             }
         }
         return null;
+    }
+
+    // ---- the network ----
+
+    private static @Nullable NetworkRoot rootOf(@NotNull Location location) {
+        final NodeDefinition definition = NetworkStorage.getNode(location);
+        return definition == null || definition.getNode() == null ? null : definition.getNode().getRoot();
+    }
+
+    // ---- the registered input and the durability pool ----
+
+    private static @Nullable Material registered(@NotNull Location location) {
+        final String value = CaseData.get(location, REG_KEY);
+        return value.isEmpty() ? null : Material.getMaterial(value);
+    }
+
+    private static long poolFor(@NotNull Location location, @NotNull Material material) {
+        if (!CaseData.get(location, POOL_ID_KEY).equals(material.name())) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Long.parseLong(CaseData.get(location, POOL_KEY)));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static void setPool(@NotNull Location location, @NotNull Material material, long value) {
+        com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils.setData(
+            location, POOL_KEY, Long.toString(Math.max(0, value)));
+        com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils.setData(
+            location, POOL_ID_KEY, value > 0 ? material.name() : "");
+    }
+
+    /** gives the rest of the durability of the last tool back, as one worn tool */
+    private static void returnPool(@NotNull Player player, @NotNull Location location) {
+        final String id = CaseData.get(location, POOL_ID_KEY);
+        final Material material = id.isEmpty() ? null : Material.getMaterial(id);
+        if (material == null || material.getMaxDurability() <= 0) {
+            return;
+        }
+        long pool = poolFor(location, material);
+        final int max = material.getMaxDurability();
+        while (pool > 0) {
+            final int take = (int) Math.min(pool, max);
+            final ItemStack tool = new ItemStack(material);
+            final ItemMeta meta = tool.getItemMeta();
+            if (meta instanceof Damageable damageable) {
+                damageable.setDamage(max - take);
+                tool.setItemMeta(meta);
+            }
+            player.getInventory().addItem(tool).values()
+                .forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
+            pool -= take;
+        }
+        setPool(location, material, 0);
+    }
+
+    private static void register(@NotNull Location location, @Nullable Material material) {
+        com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils.setData(
+            location, REG_KEY, material == null ? "" : material.name());
+    }
+
+    // ---- what the network has no room for ----
+
+    private static @NotNull Map<Material, Integer> pending(@NotNull Location location) {
+        final Map<Material, Integer> map = new LinkedHashMap<>();
+        final String value = CaseData.get(location, PENDING_KEY);
+        if (value.isEmpty()) {
+            return map;
+        }
+        for (String part : value.split(";")) {
+            final int at = part.indexOf(':');
+            if (at > 0) {
+                final Material material = Material.getMaterial(part.substring(0, at));
+                try {
+                    final int count = Integer.parseInt(part.substring(at + 1));
+                    if (material != null && count > 0) {
+                        map.merge(material, count, Integer::sum);
+                    }
+                } catch (NumberFormatException ignored) {
+                    // a broken entry is dropped
+                }
+            }
+        }
+        return map;
+    }
+
+    private static void setPending(@NotNull Location location, @NotNull Map<Material, Integer> map) {
+        final StringBuilder value = new StringBuilder();
+        map.forEach((material, count) -> {
+            if (count > 0) {
+                value.append(material.name()).append(':').append(count).append(';');
+            }
+        });
+        com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils.setData(
+            location, PENDING_KEY, value.toString());
+    }
+
+    /** sends the pending results to the network, what does not fit stays */
+    private void deliverPending(@NotNull BlockMenu menu, @NotNull NetworkRoot root) {
+        final Location location = menu.getLocation();
+        final Map<Material, Integer> map = pending(location);
+        if (map.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<Material, Integer> entry : map.entrySet()) {
+            int left = entry.getValue();
+            final int stack = entry.getKey().getMaxStackSize();
+            while (left > 0) {
+                final int size = Math.min(stack, left);
+                final ItemStack part = new ItemStack(entry.getKey(), size);
+                root.addItemStack(location, part);
+                final int rest = part.getAmount();
+                left -= size - rest;
+                if (rest > 0) {
+                    break;
+                }
+            }
+            entry.setValue(left);
+        }
+        map.values().removeIf(count -> count <= 0);
+        setPending(location, map);
+        showDelivery(menu);
     }
 
     // ---- menu ----
@@ -158,15 +372,31 @@ public class InputMachineCase extends AutoCrafter {
         inputSlot.initPreset(preset);
         machineSlot.initPreset(preset);
         preset.addItem(PROGRESS_SLOT, MachineCase.idleIcon(PREFIX), (player, slot, item, action) -> false);
+        preset.addItem(STATUS_SLOT, statusIcon(null), (player, slot, item, action) -> false);
     }
 
     @Override
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
         final State state = states.get(menu.getLocation());
         menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(state));
-        MachineCase.protectOverflow(menu);
-        inputSlot.install(menu);
+        menu.replaceExistingItem(STATUS_SLOT, statusIcon(state));
+        showDelivery(menu);
         machineSlot.install(menu);
+        inputSlot.install(menu);
+        refreshInput(menu);
+        menu.addMenuClickHandler(INPUT_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
+            @Override
+            public boolean onClick(@NotNull InventoryClickEvent event, @NotNull Player player, int slot,
+                                   @Nullable ItemStack cursor, @NotNull ClickAction action) {
+                clickInput(player, menu, action);
+                return false;
+            }
+
+            @Override
+            public boolean onClick(@NotNull Player player, int slot, @Nullable ItemStack item, @NotNull ClickAction action) {
+                return false;
+            }
+        });
     }
 
     private @NotNull ItemStack progressIcon(@Nullable State state) {
@@ -176,19 +406,171 @@ public class InputMachineCase extends AutoCrafter {
         return MachineCase.progressBar(PREFIX, state.total, state.remaining, state.amount);
     }
 
+    private static @NotNull String text(@NotNull String key) {
+        return Lang.getString("messages." + PREFIX + "." + key);
+    }
+
+    private @NotNull ItemStack statusIcon(@Nullable State state) {
+        final Status status = state == null ? Status.IDLE : state.status;
+        final long a = state == null ? 0 : state.a;
+        final long b = state == null ? 0 : state.b;
+        return switch (status) {
+            case WORKING -> new CustomItemStack(
+                Material.LIGHT_BLUE_STAINED_GLASS_PANE, String.format(text("status-working"), a));
+            case NO_MACHINES -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-machines"));
+            case NO_INPUT -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-input"));
+            case NO_NETWORK -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-network"));
+            case NO_POWER -> new CustomItemStack(
+                Material.RED_STAINED_GLASS_PANE, text("status-no-power"),
+                String.format(text("status-no-power-info"), a, b));
+            case WAITING -> new CustomItemStack(
+                Material.ORANGE_STAINED_GLASS_PANE, text("status-waiting"),
+                String.format(text("status-waiting-info"), a));
+            default -> new CustomItemStack(Material.GRAY_STAINED_GLASS_PANE, text("status-idle"));
+        };
+    }
+
+    private void setStatus(@NotNull BlockMenu menu, @NotNull State state, @NotNull Status status, long a, long b) {
+        if (state.status == status && state.a == a && state.b == b) {
+            return;
+        }
+        state.status = status;
+        state.a = a;
+        state.b = b;
+        if (menu.hasViewer()) {
+            menu.replaceExistingItem(STATUS_SLOT, statusIcon(state));
+        }
+    }
+
+    private void showDelivery(@NotNull BlockMenu menu) {
+        if (!menu.hasViewer()) {
+            return;
+        }
+        final Map<Material, Integer> map = pending(menu.getLocation());
+        if (map.isEmpty()) {
+            menu.replaceExistingItem(DELIVERY_SLOT, ChestMenuUtils.getBackground());
+            return;
+        }
+        final List<String> lore = new ArrayList<>();
+        map.forEach((material, count) -> lore.add(String.format(text("delivery-line"), material.name(), count)));
+        menu.replaceExistingItem(
+            DELIVERY_SLOT,
+            new CustomItemStack(Material.ORANGE_STAINED_GLASS_PANE, text("delivery-title"), lore.toArray(new String[0])));
+    }
+
     private void showProgress(@NotNull BlockMenu menu, @Nullable State state) {
         if (menu.hasViewer()) {
             menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(state));
         }
     }
 
+    /** the registered item shows the stock of the network, otherwise the counter is shown */
+    private void refreshInput(@NotNull BlockMenu menu) {
+        final Location location = menu.getLocation();
+        final Material material = registered(location);
+        if (material == null) {
+            inputSlot.refresh(menu);
+            return;
+        }
+        final NetworkRoot root = rootOf(location);
+        final int stock = root == null ? 0 : root.getAmount(new ItemStack(material));
+        final ItemStack icon = new ItemStack(material);
+        final ItemMeta meta = icon.getItemMeta();
+        if (meta != null) {
+            meta.setLore(List.of(
+                "",
+                text("registered"),
+                String.format(text("registered-stock"), stock),
+                text("registered-clear")));
+            icon.setItemMeta(meta);
+        }
+        menu.replaceExistingItem(INPUT_SLOT, icon);
+    }
+
+    /**
+     * An item the network holds is registered, one it does not hold goes to the counter. Right click on the
+     * registered item clears it.
+     */
+    private void clickInput(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
+        final Location location = menu.getLocation();
+        final ItemStack cursor = player.getItemOnCursor();
+        final boolean hasCursor = cursor != null && !cursor.getType().isAir();
+        final Material held = registered(location);
+
+        if (held != null) {
+            if (isWorking(location)) {
+                player.sendMessage(text("locked"));
+            } else if (hasCursor) {
+                final Material material = allowedInput(cursor);
+                final NetworkRoot root = rootOf(location);
+                if (material != null && root != null && root.getAmount(new ItemStack(material)) > 0) {
+                    if (material != held) {
+                        returnPool(player, location);
+                    }
+                    register(location, material);
+                } else {
+                    player.sendMessage(text("not-in-network"));
+                }
+            } else if (action.isRightClicked()) {
+                returnPool(player, location);
+                register(location, null);
+            }
+            refreshInput(menu);
+            return;
+        }
+
+        if (hasCursor && !(action.isRightClicked() && action.isShiftClicked())) {
+            final Material material = allowedInput(cursor);
+            final NetworkRoot root = rootOf(location);
+            if (material != null
+                && inputSlot.count(location) == 0
+                && root != null
+                && root.getAmount(new ItemStack(material)) > 0) {
+                register(location, material);
+                refreshInput(menu);
+                return;
+            }
+        }
+        inputSlot.click(player, menu, action);
+        refreshInput(menu);
+    }
+
+    // ---- break and place ----
+
     @Override
     protected void onBreak(@NotNull BlockBreakEvent event) {
         final Location location = event.getBlock().getLocation();
-        inputSlot.dropAll(location);
-        machineSlot.dropAll(location);
+        final ItemStack packed = CaseData.pack(getItem(), location, DATA_KEYS, summary(location));
+        if (packed != null && location.getWorld() != null) {
+            // the contents stay in the item, like the quantum storage
+            location.getWorld().dropItem(location.clone().add(0.5, 0.5, 0.5), packed);
+            event.setDropItems(false);
+        }
         super.onBreak(event);
         states.remove(location);
+    }
+
+    @Override
+    protected void onPlace(@NotNull BlockPlaceEvent event) {
+        super.onPlace(event);
+        CaseData.unpack(event.getItemInHand(), event.getBlock().getLocation());
+    }
+
+    private @NotNull List<String> summary(@NotNull Location location) {
+        final List<String> lines = new ArrayList<>();
+        final String machineId = machineSlot.id(location);
+        final SlimefunItem machine = machineId == null ? null : SlimefunItem.getById(machineId);
+        if (machine != null) {
+            lines.add(String.format(
+                Lang.getString("messages.machine-case.packed"), machine.getItemName(), machineSlot.count(location)));
+        }
+        final Material material = registered(location);
+        if (material != null) {
+            lines.add(String.format(text("packed-registered"), material.name()));
+        } else if (inputSlot.count(location) > 0 && inputSlot.id(location) != null) {
+            lines.add(String.format(text("packed-input"), inputSlot.id(location), inputSlot.count(location)));
+        }
+        return lines;
     }
 
     public boolean isWorking(@NotNull Location location) {
@@ -218,7 +600,8 @@ public class InputMachineCase extends AutoCrafter {
     }
 
     private TimedCrafterStats.Kind tick(@NotNull BlockMenu blockMenu) {
-        final State state = states.computeIfAbsent(blockMenu.getLocation().clone(), InputMachineCase::newState);
+        final Location location = blockMenu.getLocation();
+        final State state = states.computeIfAbsent(location.clone(), InputMachineCase::newState);
 
         if (state.idle > 0) {
             state.idle--;
@@ -237,9 +620,26 @@ public class InputMachineCase extends AutoCrafter {
                 state.idle = MachineCase.RETRY_TICKS;
                 return TimedCrafterStats.Kind.FAIL;
             }
-            state.working = false;
             showProgress(blockMenu, state);
             return TimedCrafterStats.Kind.FINISH;
+        }
+
+        // results the network had no room for go first
+        if (!pending(location).isEmpty()) {
+            final NetworkRoot root = connect(blockMenu);
+            if (root == null) {
+                setStatus(blockMenu, state, Status.NO_NETWORK, 0, 0);
+            } else {
+                deliverPending(blockMenu, root);
+                final int left = pending(location).values().stream().mapToInt(Integer::intValue).sum();
+                if (left > 0) {
+                    setStatus(blockMenu, state, Status.WAITING, left, 0);
+                }
+            }
+            if (!pending(location).isEmpty()) {
+                state.idle = MachineCase.RETRY_TICKS;
+                return TimedCrafterStats.Kind.FAIL;
+            }
         }
 
         if (!start(blockMenu, state)) {
@@ -252,31 +652,51 @@ public class InputMachineCase extends AutoCrafter {
     private boolean start(@NotNull BlockMenu blockMenu, @NotNull State state) {
         final Location location = blockMenu.getLocation();
         final int machines = machineSlot.count(location);
-        final int inputs = inputSlot.count(location);
         final String machineId = machineSlot.id(location);
-        final String inputId = inputSlot.id(location);
         final SlimefunItem machine = machineId == null ? null : SlimefunItem.getById(machineId);
-        if (machines <= 0 || inputs <= 0 || machine == null || inputId == null) {
+        if (machines <= 0 || machine == null) {
             // nothing to do: do not even look at the network
+            setStatus(blockMenu, state, Status.NO_MACHINES, 0, 0);
             return false;
         }
 
-        final Material input = Material.getMaterial(inputId);
-        if (input == null || !recipesOf(machineId).containsKey(input)) {
-            sendFeedback(location, FeedbackType.INVALID_BLUEPRINT);
+        final Material registeredInput = registered(location);
+        final String manualId = inputSlot.id(location);
+        final Material input = registeredInput != null ? registeredInput : manualId == null ? null : Material.getMaterial(manualId);
+        final Recipe recipe = input == null ? null : recipesOf(machineId).get(input);
+        if (input == null || recipe == null) {
+            setStatus(blockMenu, state, Status.NO_INPUT, 0, 0);
             return false;
         }
 
         final NetworkRoot root = connect(blockMenu);
         if (root == null) {
+            setStatus(blockMenu, state, Status.NO_NETWORK, 0, 0);
+            return false;
+        }
+
+        final long available = registeredInput != null
+            ? root.getAmount(new ItemStack(input))
+            : inputSlot.count(location);
+        final long units;
+        if (isAquarium(machineId)) {
+            // 2 durability per craft, the part of a tool that is left counts too
+            units = (available * input.getMaxDurability() + poolFor(location, input)) / 2;
+        } else {
+            units = available;
+        }
+        if (units <= 0) {
+            setStatus(blockMenu, state, Status.NO_INPUT, 0, 0);
             return false;
         }
 
         final int ticks = MachineTiming.ticksOf(machine);
         final long charge = MachineTiming.chargeOf(machine, ticks);
-        final long byPower = charge <= 0 ? machines : root.getRootPower() / charge;
-        final int amount = (int) Math.min(Math.min(machines, inputs), byPower);
+        final long power = root.getRootPower();
+        final long byPower = charge <= 0 ? machines : power / charge;
+        final int amount = (int) Math.min(Math.min(machines, units), byPower);
         if (amount <= 0) {
+            setStatus(blockMenu, state, Status.NO_POWER, charge, power);
             sendFeedback(location, FeedbackType.NOT_ENOUGH_POWER);
             return false;
         }
@@ -287,6 +707,7 @@ public class InputMachineCase extends AutoCrafter {
         state.remaining = ticks;
         state.total = ticks;
         state.working = true;
+        setStatus(blockMenu, state, Status.WORKING, amount, 0);
         showProgress(blockMenu, state);
         sendFeedback(location, FeedbackType.WORKING);
         return true;
@@ -295,28 +716,80 @@ public class InputMachineCase extends AutoCrafter {
     private boolean finish(@NotNull BlockMenu blockMenu, @NotNull State state) {
         final Location location = blockMenu.getLocation();
         final String machineId = machineSlot.id(location);
-        final ItemStack result = machineId == null || state.input == null ? null : recipesOf(machineId).get(state.input);
+        final Recipe recipe = machineId == null || state.input == null ? null : recipesOf(machineId).get(state.input);
         final NetworkRoot root = connect(blockMenu);
-        if (result == null || root == null) {
+        if (recipe == null || root == null) {
             return false;
         }
 
-        // from here the craft is over, a retry must not deliver it twice
+        if (isAquarium(machineId) && !useDurability(location, root, state.input, state.amount * 2L)) {
+            return false;
+        }
+
+        // from here the craft is over, a retry must not make it twice
         state.working = false;
-        final int stack = result.getMaxStackSize();
-        for (int left = state.amount; left > 0; left -= stack) {
-            final ItemStack part = result.clone();
-            part.setAmount(Math.min(stack, left));
-            root.addItemStack(location, part);
-            if (part.getAmount() > 0) {
-                // the network is full: keep what is left in the overflow slot, and on the ground if that is full too
-                final ItemStack rest = BlockMenuUtil.pushItem(blockMenu, part, OVERFLOW_SLOT);
-                if (rest != null && rest.getAmount() > 0) {
-                    dropSoon(location, rest);
+        final Map<Material, Integer> made = roll(recipe, state.amount);
+        final Map<Material, Integer> map = pending(location);
+        made.forEach((material, count) -> map.merge(material, count, Integer::sum));
+        setPending(location, map);
+        setStatus(blockMenu, state, Status.IDLE, 0, 0);
+        deliverPending(blockMenu, root);
+        return true;
+    }
+
+    /** takes the durability of a batch from the part of a tool that is left, then from whole tools */
+    private boolean useDurability(
+        @NotNull Location location, @NotNull NetworkRoot root, @NotNull Material material, long need) {
+        final int max = material.getMaxDurability();
+        final long pool = poolFor(location, material);
+        if (pool >= need) {
+            setPool(location, material, pool - need);
+            return true;
+        }
+
+        final int tools = (int) ((need - pool + max - 1) / max);
+        if (registered(location) != null) {
+            final ItemStack got = root.getItemStack(location, new ItemRequest(new ItemStack(material), tools));
+            if (got == null || got.getAmount() < tools) {
+                if (got != null) {
+                    root.addItemStack(location, got);
                 }
+                return false;
+            }
+        } else {
+            final int have = inputSlot.count(location);
+            if (have < tools) {
+                return false;
+            }
+            inputSlot.set(location, inputSlot.id(location), have - tools);
+        }
+        setPool(location, material, pool + (long) tools * max - need);
+        return true;
+    }
+
+    /** what a batch makes: one result per craft, picked by weight when the machine works like that */
+    private static @NotNull Map<Material, Integer> roll(@NotNull Recipe recipe, int crafts) {
+        final Map<Material, Integer> made = new LinkedHashMap<>();
+        if (!recipe.weighted()) {
+            for (ItemStack out : recipe.outputs()) {
+                made.merge(out.getType(), out.getAmount() * crafts, Integer::sum);
+            }
+            return made;
+        }
+        final ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i < crafts; i++) {
+            final int roll = random.nextInt(1, 101);
+            int from = 0;
+            for (ItemStack out : recipe.outputs()) {
+                final int to = from + out.getAmount();
+                if (roll > from && roll <= to) {
+                    made.merge(out.getType(), 1, Integer::sum);
+                    break;
+                }
+                from = to;
             }
         }
-        return true;
+        return made;
     }
 
     /** spreads the first look at the network of cases that are placed together over several ticks */

@@ -112,10 +112,10 @@ public class SetupUtil {
 
         /* functional machines */
         ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE.addTo(
-            ExpansionItems.MACHINE_CASE.registerThis(),
-            ExpansionItems.INPUT_MACHINE_CASE.registerThis(),
             ExpansionItems.MACHINE_BLUEPRINT.registerThis(),
-            ExpansionItems.MACHINE_RECIPE_ENCODER.registerThis());
+            ExpansionItems.MACHINE_RECIPE_ENCODER.registerThis(),
+            ExpansionItems.MACHINE_CASE.registerThis(),
+            ExpansionItems.INPUT_MACHINE_CASE.registerThis());
 
         ExpansionItemsMenus.SUB_MENU_CORE_MACHINE.addTo(
             ExpansionItems.NETWORKS_EXPANSION_WORKBENCH.registerThis(),

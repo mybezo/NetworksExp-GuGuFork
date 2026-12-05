@@ -81,7 +81,7 @@ final class CounterSlot {
         return id == null || id.isEmpty() ? null : id;
     }
 
-    private void store(@NotNull Location location, @Nullable String id, int amount) {
+    void set(@NotNull Location location, @Nullable String id, int amount) {
         final int count = Math.max(0, amount);
         StorageCacheUtils.setData(location, countKey, Integer.toString(count));
         StorageCacheUtils.setData(location, idKey, count == 0 || id == null ? "" : id);
@@ -157,7 +157,7 @@ final class CounterSlot {
         return Lang.getString("messages." + prefix + "." + key);
     }
 
-    private void click(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
+    void click(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
         final ItemStack cursor = player.getItemOnCursor();
         final boolean hasCursor = cursor != null && !cursor.getType().isAir();
         if (action.isRightClicked() && action.isShiftClicked()) {
@@ -194,7 +194,7 @@ final class CounterSlot {
             }
         }
         if (found) {
-            store(location, id, count);
+            set(location, id, count);
             if (count >= limit) {
                 player.sendMessage(String.format(text("full"), limit));
             }
@@ -224,7 +224,7 @@ final class CounterSlot {
         }
 
         final int amount = Math.min(one ? 1 : cursor.getAmount(), Math.min(space, cursor.getAmount()));
-        store(location, id, count + amount);
+        set(location, id, count + amount);
         final int left = cursor.getAmount() - amount;
         if (left <= 0) {
             player.setItemOnCursor(null);
@@ -234,7 +234,7 @@ final class CounterSlot {
         }
     }
 
-    private void withdraw(@NotNull Player player, @NotNull BlockMenu menu, boolean all) {
+    void withdraw(@NotNull Player player, @NotNull BlockMenu menu, boolean all) {
         final Location location = menu.getLocation();
         if (locked.test(location)) {
             player.sendMessage(text("locked"));
@@ -255,7 +255,7 @@ final class CounterSlot {
             final Map<Integer, ItemStack> leftover = player.getInventory().addItem(give);
             final int notGiven = leftover.values().stream().mapToInt(ItemStack::getAmount).sum();
             count -= amount - notGiven;
-            store(location, id, count);
+            set(location, id, count);
             if (notGiven > 0) {
                 player.sendMessage(text("inventory-full"));
                 return;

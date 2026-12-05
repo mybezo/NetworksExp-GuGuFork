@@ -211,9 +211,30 @@ public class MachineCase extends AutoCrafter {
                     @Override
     protected void onBreak(@NotNull BlockBreakEvent event) {
         final Location location = event.getBlock().getLocation();
-        machineSlot.dropAll(location);
+        final ItemStack packed = CaseData.pack(
+            getItem(), location, List.of("case_machine_count", "case_machine_id"), summary(location));
+        if (packed != null && location.getWorld() != null) {
+            // the contents stay in the item, like the quantum storage
+            location.getWorld().dropItem(location.clone().add(0.5, 0.5, 0.5), packed);
+            event.setDropItems(false);
+        }
         super.onBreak(event);
         states.remove(location);
+    }
+
+    @Override
+    protected void onPlace(@NotNull org.bukkit.event.block.BlockPlaceEvent event) {
+        super.onPlace(event);
+        CaseData.unpack(event.getItemInHand(), event.getBlock().getLocation());
+    }
+
+    private @NotNull List<String> summary(@NotNull Location location) {
+        final String id = machineSlot.id(location);
+        final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
+        return machine == null
+            ? List.of()
+            : List.of(String.format(
+                Lang.getString("messages.machine-case.packed"), machine.getItemName(), machineSlot.count(location)));
     }
 
     /** whether a craft is running (paid for and not delivered), the machines must not be taken out then */
