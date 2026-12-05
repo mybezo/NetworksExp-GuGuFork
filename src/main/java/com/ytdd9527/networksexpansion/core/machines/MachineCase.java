@@ -159,8 +159,7 @@ public class MachineCase extends AutoCrafter {
     /** a text bar of the progress of a craft, no timer */
     static @NotNull ItemStack progressBar(@NotNull String prefix, int total, int remaining, int amount) {
         final int done = Math.max(0, total - remaining);
-        final int percent = Math.min(100, done * 100 / Math.max(1, total));
-        final int filled = percent * BAR_LENGTH / 100;
+        final int filled = Math.min(BAR_LENGTH, done * BAR_LENGTH / Math.max(1, total));
         final StringBuilder bar = new StringBuilder("&a");
         for (int i = 0; i < BAR_LENGTH; i++) {
             if (i == filled) {
@@ -170,7 +169,7 @@ public class MachineCase extends AutoCrafter {
         }
         return new CustomItemStack(
             Material.LIME_STAINED_GLASS_PANE,
-            bar + " &f" + percent + "%",
+            bar.toString(),
             String.format(Lang.getString("messages." + prefix + ".progress-info"), amount));
     }
 

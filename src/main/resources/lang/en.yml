@@ -2939,8 +2939,8 @@ items:
   NTW_EXPANSION_INPUT_MACHINE_CASE:
     name: "Network Input Machine Case"
     lore:
-      - "&7Holds machines that take an item as input"
-      - "&7(like the Virtual Garden), up to 4096,"
+      - "&7Holds machines that take an item as input,"
+      - "&7up to 4096,"
       - "&7and runs one machine for every input item"
       - "&7The input is not used up"
       - "&7Energy goes to the network, results come back to it"
