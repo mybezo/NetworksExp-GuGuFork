@@ -135,8 +135,7 @@ messages:
     locked: "<warning>工作期间不能取出机器"
     inventory-full: "<warning>背包已满, 剩余机器留在机箱中"
     idle: "&c空闲"
-    progress: "&a工作中: &f%s%%"
-    progress-info: "&7%s 次合成, 剩余 &f%s 秒"
+    progress-info: "&7合成次数: &f%s"
   commands:
     no-permission: "&c你没有权限执行该指令!"
     no-item-in-hand: "&c你必须在手上持有物品!"

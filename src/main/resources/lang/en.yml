@@ -135,8 +135,7 @@ messages:
     locked: "<warning>The machines cannot be taken out while the case is working"
     inventory-full: "<warning>Your inventory is full, the rest stays in the case"
     idle: "&cIdle"
-    progress: "&aWorking: &f%s%%"
-    progress-info: "&7%s crafts, &f%s s &7left"
+    progress-info: "&7Crafts: &f%s"
   commands:
     no-permission: "&cYou do not have permission to execute this command!"
     no-item-in-hand: "&cYou must be holding an item!"

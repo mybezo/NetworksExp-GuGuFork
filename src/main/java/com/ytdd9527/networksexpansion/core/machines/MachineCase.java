@@ -18,6 +18,7 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
+import io.github.thebusybiscuit.slimefun4.utils.ChestMenuUtils;
 import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
 import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
 import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.AContainer;
@@ -62,6 +63,7 @@ public class MachineCase extends AutoCrafter {
     public static final int MACHINE_SLOT = 16;
     /** holds what did not fit in a full network, under the progress */
     public static final int OVERFLOW_SLOT = 22;
+    private static final int BAR_LENGTH = 20;
     /** Slimefun ticks (0.5 s) to wait before looking at the network again after a failed attempt. */
     public static final int RETRY_TICKS = 10;
 
@@ -150,17 +152,24 @@ public class MachineCase extends AutoCrafter {
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
         refresh(menu);
         menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(states.get(menu.getLocation())));
-        // the overflow slot is a normal slot: items can be taken out, nothing can be put in
+        // the overflow slot is an empty slot, not the background pane of the preset, so the pane cannot be taken;
+        // items can be taken out of it, nothing can be put in
+        final ItemStack overflow = menu.getItemInSlot(OVERFLOW_SLOT);
+        if (overflow != null && ChestMenuUtils.getBackground().isSimilar(overflow)) {
+            menu.replaceExistingItem(OVERFLOW_SLOT, null);
+        }
         menu.addMenuClickHandler(OVERFLOW_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
             @Override
             public boolean onClick(@NotNull InventoryClickEvent event, @NotNull Player player, int slot,
                                    @Nullable ItemStack cursor, @NotNull ClickAction action) {
-                return cursor == null || cursor.getType().isAir();
+                final ItemStack held = menu.getItemInSlot(OVERFLOW_SLOT);
+                return (cursor == null || cursor.getType().isAir())
+                    && held != null && !held.getType().isAir() && !ChestMenuUtils.getBackground().isSimilar(held);
             }
 
             @Override
             public boolean onClick(@NotNull Player player, int slot, @Nullable ItemStack item, @NotNull ClickAction action) {
-                return true;
+                return false;
             }
         });
         menu.addMenuClickHandler(MACHINE_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
@@ -219,10 +228,18 @@ public class MachineCase extends AutoCrafter {
         }
         final int done = Math.max(0, state.total - state.remaining);
         final int percent = Math.min(100, done * 100 / Math.max(1, state.total));
+        final int filled = percent * BAR_LENGTH / 100;
+        final StringBuilder bar = new StringBuilder("&a");
+        for (int i = 0; i < BAR_LENGTH; i++) {
+            if (i == filled) {
+                bar.append("&8");
+            }
+            bar.append('▌');
+        }
         return new CustomItemStack(
             Material.LIME_STAINED_GLASS_PANE,
-            String.format(Lang.getString("messages.machine-case.progress"), percent),
-            String.format(Lang.getString("messages.machine-case.progress-info"), state.amount, (state.remaining + 1) / 2));
+            bar + " &f" + percent + "%",
+            String.format(Lang.getString("messages.machine-case.progress-info"), state.amount));
     }
 
     private void showProgress(@NotNull BlockMenu menu, @Nullable State state) {
