@@ -359,10 +359,12 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 drawBackground(BACKGROUND_SLOTS);
                 drawBackground(Icon.BLUEPRINT_BACKGROUND_STACK, BLUEPRINT_BACKGROUND);
                 drawBackground(Icon.OUTPUT_BACKGROUND_STACK, OUTPUT_BACKGROUND);
+                initMenu(this);
             }
 
             @Override
             public void newInstance(@NotNull BlockMenu menu, @NotNull Block b) {
+                newMenuInstance(menu, b);
                 menu.addMenuOpeningHandler(p -> releaseCache(menu));
                 menu.addMenuCloseHandler(p -> releaseCache(menu));
                 menu.addMenuClickHandler(BLUEPRINT_SLOT, (player, slot, clickedItem, clickAction) -> {
@@ -387,6 +389,18 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 return new int[0];
             }
         };
+    }
+
+    /**
+     * Lets a crafter add its own slots to the menu, called once when the menu is created.
+     */
+    protected void initMenu(@NotNull BlockMenuPreset preset) {
+    }
+
+    /**
+     * Lets a crafter set up its own slots every time a menu is opened for a placed block.
+     */
+    protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
     }
 
     /**

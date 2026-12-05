@@ -31,6 +31,11 @@ guide-show-item-id: false
 #   NTW_EXPANSION_LINE_TRANSFER_PUSHER: 4
 tick-intervals: {}
 
+# The Advanced Network Electric Core Machine holds a number of machines and crafts that many times in one go.
+# This is the most machines one crafter holds.
+timed-crafter:
+  max-machines: 4096
+
 # Pinyin search toggle: when disabled, item search only matches the original name, without pinyin / pinyin-initial matching (saves the runtime cost of the pinyin library).
 enable-pinyin-search: true
 

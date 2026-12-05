@@ -122,6 +122,15 @@ messages:
     wildchests-trigger-success: "WildChests 测试成功!"
     wildchests-trigger-failed: "WildChests 测试失败!"
     status_view: "位置 %s 反馈了信息: %s"
+  timed-crafter:
+    title: "&6机器数量: &f%s &7/ &f%s"
+    hint-add: "&7手持机器点击以放入 (右键: 1 个)"
+    hint-take: "&7空手点击以取出 (右键: 1 个, Shift: 全部)"
+    hint-batch: "&7一次最多合成 &f%s &7次"
+    invalid: "<warning>这个槽位只能放入网络电力核心机器"
+    full: "<warning>合成机已满，最多可放入 %s 台机器"
+    locked: "<warning>合成机工作时无法取出机器"
+    inventory-full: "<warning>你的背包已满，其余的留在合成机中"
   commands:
     no-permission: "&c你没有权限执行该指令!"
     no-item-in-hand: "&c你必须在手上持有物品!"

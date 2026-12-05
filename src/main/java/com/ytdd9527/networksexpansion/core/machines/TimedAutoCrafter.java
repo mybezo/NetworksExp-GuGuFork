@@ -156,20 +156,25 @@ public class TimedAutoCrafter extends AutoCrafter {
             return false;
         }
 
-        // the energy of every craft of the stack, whatever the speed is
-        final long charge = (long) this.chargePerCraft * context.blueprintAmount();
+        final int amount = planAmount(blockMenu, context);
+        if (amount <= 0) {
+            return false;
+        }
+
+        // the energy of every craft, whatever the speed is
+        final long charge = (long) this.chargePerCraft * amount;
         if (context.root().getRootPower() < charge) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
             return false;
         }
 
-        if (!hasIngredients(blockMenu, context.instance(), context.root(), context.blueprintAmount())) {
+        if (!hasIngredients(blockMenu, context.instance(), context.root(), amount)) {
             return false;
         }
 
         state.blueprint = context.blueprint().clone();
         state.instance = context.instance();
-        state.amount = context.blueprintAmount();
+        state.amount = amount;
         context.root().removeRootPower(charge);
         // two ticks per second, the same conversion the machine recipes use
         state.remaining = Math.max(1, SpeedHook.ticks(speedId, seconds * 2));
@@ -185,8 +190,40 @@ public class TimedAutoCrafter extends AutoCrafter {
             return false;
         }
 
-        final NetworkRoot root = context.root();
-        return tryCraft(blockMenu, context.instance(), root, context.blueprintAmount(), context.output());
+        return craft(blockMenu, context, state.amount);
+    }
+
+    /**
+     * @return how many crafts to start, 0 if none can be started (the crafts are paid for and the ingredients are
+     *     checked for this number)
+     */
+    protected int planAmount(@NotNull BlockMenu blockMenu, @NotNull CraftContext context) {
+        return context.blueprintAmount();
+    }
+
+    /**
+     * Takes the ingredients and delivers the result of a craft that started and was paid for.
+     *
+     * @param paid the number of crafts that were paid for when the craft started
+     * @return false if nothing was done, the crafter then tries again later
+     */
+    protected boolean craft(@NotNull BlockMenu blockMenu, @NotNull CraftContext context, int paid) {
+        return tryCraft(blockMenu, context.instance(), context.root(), context.blueprintAmount(), context.output());
+    }
+
+    /**
+     * Whether a craft is running (paid for and not delivered), which a crafter with machines inside must not give
+     * back.
+     */
+    public boolean isWorking(@NotNull Location location) {
+        final State state = states.get(location);
+        return state != null && state.working;
+    }
+
+    @Override
+    protected void onBreak(@NotNull org.bukkit.event.block.BlockBreakEvent event) {
+        super.onBreak(event);
+        states.remove(event.getBlock().getLocation());
     }
 
     /**
