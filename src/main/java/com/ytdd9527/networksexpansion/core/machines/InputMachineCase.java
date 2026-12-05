@@ -201,7 +201,19 @@ public class InputMachineCase extends AutoCrafter {
     @Override
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
         final long begin = System.nanoTime();
-        final TimedCrafterStats.Kind kind = tick(blockMenu);
+        TimedCrafterStats.Kind kind;
+        try {
+            kind = tick(blockMenu);
+        } catch (RuntimeException e) {
+            // an error here would make Slimefun disable the block after a few ticks
+            Networks.getInstance().getLogger().log(java.util.logging.Level.WARNING,
+                "Error in the machine case at " + blockMenu.getLocation(), e);
+            final State state = states.get(blockMenu.getLocation());
+            if (state != null) {
+                state.idle = MachineCase.RETRY_TICKS;
+            }
+            kind = TimedCrafterStats.Kind.FAIL;
+        }
         TimedCrafterStats.record(kind, System.nanoTime() - begin);
     }
 
@@ -289,6 +301,8 @@ public class InputMachineCase extends AutoCrafter {
             return false;
         }
 
+        // from here the craft is over, a retry must not deliver it twice
+        state.working = false;
         final int stack = result.getMaxStackSize();
         for (int left = state.amount; left > 0; left -= stack) {
             final ItemStack part = result.clone();
@@ -297,8 +311,8 @@ public class InputMachineCase extends AutoCrafter {
             if (part.getAmount() > 0) {
                 // the network is full: keep what is left in the overflow slot, and on the ground if that is full too
                 final ItemStack rest = BlockMenuUtil.pushItem(blockMenu, part, OVERFLOW_SLOT);
-                if (rest != null && rest.getAmount() > 0 && location.getWorld() != null) {
-                    location.getWorld().dropItemNaturally(location.clone().add(0.5, 1.1, 0.5), rest);
+                if (rest != null && rest.getAmount() > 0) {
+                    dropSoon(location, rest);
                 }
             }
         }

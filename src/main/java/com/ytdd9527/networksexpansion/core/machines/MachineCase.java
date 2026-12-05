@@ -232,7 +232,19 @@ public class MachineCase extends AutoCrafter {
     @Override
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
         final long begin = System.nanoTime();
-        final TimedCrafterStats.Kind kind = tick(blockMenu);
+        TimedCrafterStats.Kind kind;
+        try {
+            kind = tick(blockMenu);
+        } catch (RuntimeException e) {
+            // an error here would make Slimefun disable the block after a few ticks
+            Networks.getInstance().getLogger().log(java.util.logging.Level.WARNING,
+                "Error in the machine case at " + blockMenu.getLocation(), e);
+            final State state = states.get(blockMenu.getLocation());
+            if (state != null) {
+                state.idle = RETRY_TICKS;
+            }
+            kind = TimedCrafterStats.Kind.FAIL;
+        }
         TimedCrafterStats.record(kind, System.nanoTime() - begin);
     }
 
@@ -324,7 +336,7 @@ public class MachineCase extends AutoCrafter {
         if (context == null) {
             return false;
         }
-        return craft(blockMenu, context, state.amount, chargeFor(blockMenu));
+        return craft(blockMenu, context, state, chargeFor(blockMenu));
     }
 
     private long chargeFor(@NotNull BlockMenu blockMenu) {
@@ -351,7 +363,8 @@ public class MachineCase extends AutoCrafter {
         return crafts == Integer.MAX_VALUE ? 0 : crafts;
     }
 
-    private boolean craft(@NotNull BlockMenu blockMenu, @NotNull CraftContext context, int paid, long chargePerCraft) {
+    private boolean craft(@NotNull BlockMenu blockMenu, @NotNull CraftContext context, @NotNull State state, long chargePerCraft) {
+        final int paid = state.amount;
         final NetworkRoot root = context.root();
         final Location location = blockMenu.getLocation();
 
@@ -376,6 +389,9 @@ public class MachineCase extends AutoCrafter {
             }
         }
 
+        // from here the craft is over, a retry must not deliver it twice
+        state.working = false;
+
         // the energy of the crafts that could not be made is given back
         if (crafts < paid) {
             root.addRootPower((paid - crafts) * chargePerCraft);
@@ -391,8 +407,8 @@ public class MachineCase extends AutoCrafter {
             if (part.getAmount() > 0) {
                 // the network is full: keep what is left in the output slot, and on the ground if that is full too
                 final ItemStack rest = BlockMenuUtil.pushItem(blockMenu, part, OUTPUT_SLOT);
-                if (rest != null && rest.getAmount() > 0 && location.getWorld() != null) {
-                    location.getWorld().dropItemNaturally(location.clone().add(0.5, 1.1, 0.5), rest);
+                if (rest != null && rest.getAmount() > 0) {
+                    dropSoon(location, rest);
                 }
             }
         }

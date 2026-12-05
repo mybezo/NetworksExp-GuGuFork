@@ -423,6 +423,19 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         return root;
     }
 
+    /**
+     * Drops an item above the block. The crafters tick off the main thread, where spawning an item throws, so it
+     * is scheduled; an error from a tick would also make Slimefun disable the block after a few of them.
+     */
+    protected static void dropSoon(@NotNull Location location, @NotNull ItemStack item) {
+        if (location.getWorld() == null) {
+            return;
+        }
+        final Location at = location.clone().add(0.5, 1.1, 0.5);
+        org.bukkit.Bukkit.getScheduler().runTask(
+            io.github.sefiraat.networks.Networks.getInstance(), () -> at.getWorld().dropItemNaturally(at, item));
+    }
+
     /** The slot that holds the result when the network is full, a crafter with its own layout can move it. */
     protected int outputSlot() {
         return OUTPUT_SLOT;
