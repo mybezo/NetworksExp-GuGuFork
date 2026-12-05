@@ -1633,6 +1633,19 @@ public class ExpansionRecipes {
     };
 
     // Boosted Uranium x2, Network Auto Crafter x3, Advanced Nanobots x2, Network Pusher, Network Grabber
+    // the Network Machine Case in the middle, for machines that take an item as input
+    public static final ItemStack[] INPUT_MACHINE_CASE = {
+        SlimefunItems.BOOSTED_URANIUM,
+        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
+        SlimefunItems.BOOSTED_URANIUM,
+        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
+        ExpansionItemStacks.MACHINE_CASE,
+        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
+        NetworkSlimefunItems.NETWORK_PUSHER.getItem(),
+        NetworkSlimefunItems.NETWORK_GRABBER.getItem(),
+        NetworkSlimefunItems.NETWORK_PUSHER.getItem()
+    };
+
     public static final ItemStack[] MACHINE_CASE = {
         SlimefunItems.BOOSTED_URANIUM,
         NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),

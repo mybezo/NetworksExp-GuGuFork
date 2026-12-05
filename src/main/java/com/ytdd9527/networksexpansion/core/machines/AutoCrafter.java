@@ -80,7 +80,9 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         this.chargePerCraft = chargePerCraft;
         this.withholding = withholding;
 
-        this.getSlotsToDrop().add(BLUEPRINT_SLOT);
+        if (usesBlueprintSlot()) {
+            this.getSlotsToDrop().add(BLUEPRINT_SLOT);
+        }
         this.getSlotsToDrop().add(outputSlot());
 
         addItemHandler(new BlockTicker() {
@@ -367,10 +369,12 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 newMenuInstance(menu, b);
                 menu.addMenuOpeningHandler(p -> releaseCache(menu));
                 menu.addMenuCloseHandler(p -> releaseCache(menu));
-                menu.addMenuClickHandler(BLUEPRINT_SLOT, (player, slot, clickedItem, clickAction) -> {
-                    releaseCache(menu);
-                    return true;
-                });
+                if (usesBlueprintSlot()) {
+                    menu.addMenuClickHandler(BLUEPRINT_SLOT, (player, slot, clickedItem, clickAction) -> {
+                        releaseCache(menu);
+                        return true;
+                    });
+                }
             }
 
             @Override
@@ -389,6 +393,34 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 return new int[0];
             }
         };
+    }
+
+    /** Whether the left slot holds a blueprint (a crafter with another use for it returns false). */
+    protected boolean usesBlueprintSlot() {
+        return true;
+    }
+
+    /**
+     * The network of a crafter that does not read a blueprint: checks the network and the soft cell ban, and
+     * moves what is stored in the output slot into the network.
+     *
+     * @return the root, or {@code null} after sending the feedback of what is missing
+     */
+    protected @Nullable NetworkRoot connect(@NotNull BlockMenu blockMenu) {
+        final NodeDefinition definition = NetworkStorage.getNode(blockMenu.getLocation());
+        if (definition == null || definition.getNode() == null) {
+            sendFeedback(blockMenu.getLocation(), FeedbackType.NO_NETWORK_FOUND);
+            return null;
+        }
+        final NetworkRoot root = definition.getNode().getRoot();
+        if (checkSoftCellBan(blockMenu.getLocation(), root)) {
+            return null;
+        }
+        final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
+        if (stored != null && stored.getType() != Material.AIR) {
+            root.addItemStack(blockMenu.getLocation(), stored);
+        }
+        return root;
     }
 
     /** The slot that holds the result when the network is full, a crafter with its own layout can move it. */

@@ -67,8 +67,6 @@ public class MachineCase extends AutoCrafter {
     /** Slimefun ticks (0.5 s) to wait before looking at the network again after a failed attempt. */
     public static final int RETRY_TICKS = 10;
 
-    private static final String COUNT_KEY = "case_machines";
-    private static final String ID_KEY = "case_machine_id";
     private static final String MAX_KEY = "machine-case.max-machines";
     private static final String ALLOWED_KEY = "machine-case.machines";
     private static final int DEFAULT_MAX = 4096;
@@ -89,6 +87,23 @@ public class MachineCase extends AutoCrafter {
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
+    private final CounterSlot machineSlot = new CounterSlot(
+        MACHINE_SLOT,
+        "case_machine",
+        "machine-case",
+        stack -> {
+            if (stack == null || stack.getType().isAir()) {
+                return null;
+            }
+            final SlimefunItem item = SlimefunItem.getByItem(stack);
+            return item != null && allowedMachines().contains(item.getId()) ? item.getId() : null;
+        },
+        id -> {
+            final SlimefunItem item = SlimefunItem.getById(id);
+            return item == null ? null : item.getItem();
+        },
+        MachineCase::maxMachines,
+        this::isWorking);
 
     public MachineCase(
         @NotNull ItemGroup itemGroup,
@@ -115,45 +130,55 @@ public class MachineCase extends AutoCrafter {
         return list.isEmpty() ? DEFAULT_ALLOWED : list;
     }
 
-    // ---- stored data ----
-
-    public static int machines(@NotNull Location location) {
-        final String stored = StorageCacheUtils.getData(location, COUNT_KEY);
-        if (stored == null || stored.isEmpty()) {
-            return 0;
-        }
-        try {
-            return Math.max(0, Integer.parseInt(stored));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private static @Nullable String machineId(@NotNull Location location) {
-        final String id = StorageCacheUtils.getData(location, ID_KEY);
-        return id == null || id.isEmpty() ? null : id;
-    }
-
-    private static void store(@NotNull Location location, @Nullable String id, int amount) {
-        final int count = Math.max(0, amount);
-        StorageCacheUtils.setData(location, COUNT_KEY, Integer.toString(count));
-        StorageCacheUtils.setData(location, ID_KEY, count == 0 || id == null ? "" : id);
-    }
-
     // ---- menu ----
 
     @Override
     protected void initMenu(@NotNull BlockMenuPreset preset) {
-        preset.addItem(MACHINE_SLOT, icon(null, 0), (player, slot, item, action) -> false);
+        machineSlot.initPreset(preset);
         preset.addItem(PROGRESS_SLOT, progressIcon(null), (player, slot, item, action) -> false);
     }
 
     @Override
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
-        refresh(menu);
         menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(states.get(menu.getLocation())));
-        // the overflow slot is an empty slot, not the background pane of the preset, so the pane cannot be taken;
-        // items can be taken out of it, nothing can be put in
+        protectOverflow(menu);
+        machineSlot.install(menu);
+    }
+
+    private @NotNull ItemStack progressIcon(@Nullable State state) {
+        if (state == null || !state.working) {
+            return idleIcon("machine-case");
+        }
+        return progressBar("machine-case", state.total, state.remaining, state.amount);
+    }
+
+    static @NotNull ItemStack idleIcon(@NotNull String prefix) {
+        return new CustomItemStack(Material.GRAY_STAINED_GLASS_PANE, Lang.getString("messages." + prefix + ".idle"));
+    }
+
+    /** a text bar of the progress of a craft, no timer */
+    static @NotNull ItemStack progressBar(@NotNull String prefix, int total, int remaining, int amount) {
+        final int done = Math.max(0, total - remaining);
+        final int percent = Math.min(100, done * 100 / Math.max(1, total));
+        final int filled = percent * BAR_LENGTH / 100;
+        final StringBuilder bar = new StringBuilder("&a");
+        for (int i = 0; i < BAR_LENGTH; i++) {
+            if (i == filled) {
+                bar.append("&8");
+            }
+            bar.append('▌');
+        }
+        return new CustomItemStack(
+            Material.LIME_STAINED_GLASS_PANE,
+            bar + " &f" + percent + "%",
+            String.format(Lang.getString("messages." + prefix + ".progress-info"), amount));
+    }
+
+    /**
+     * The overflow slot is an empty slot, not the background pane of the preset, so the pane cannot be taken;
+     * items can be taken out of it, nothing can be put in.
+     */
+    static void protectOverflow(@NotNull BlockMenu menu) {
         final ItemStack overflow = menu.getItemInSlot(OVERFLOW_SLOT);
         if (overflow != null && ChestMenuUtils.getBackground().isSimilar(overflow)) {
             menu.replaceExistingItem(OVERFLOW_SLOT, null);
@@ -172,74 +197,6 @@ public class MachineCase extends AutoCrafter {
                 return false;
             }
         });
-        menu.addMenuClickHandler(MACHINE_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
-            @Override
-            public boolean onClick(
-                @NotNull InventoryClickEvent event,
-                @NotNull Player player,
-                int slot,
-                @Nullable ItemStack cursor,
-                @NotNull ClickAction action) {
-                click(player, menu, action);
-                return false;
-            }
-
-            @Override
-            public boolean onClick(@NotNull Player player, int slot, @Nullable ItemStack item, @NotNull ClickAction action) {
-                return false;
-            }
-        });
-    }
-
-    private void refresh(@NotNull BlockMenu menu) {
-        menu.replaceExistingItem(MACHINE_SLOT, icon(machineId(menu.getLocation()), machines(menu.getLocation())));
-    }
-
-    /** a barrier while empty, the machine itself with the counter in its lore once filled */
-    private @NotNull ItemStack icon(@Nullable String id, int count) {
-        final int max = maxMachines();
-        final SlimefunItem machine = id == null || count <= 0 ? null : SlimefunItem.getById(id);
-        if (machine == null) {
-            return new CustomItemStack(
-                Material.BARRIER,
-                Lang.getString("messages.machine-case.empty"),
-                Lang.getString("messages.machine-case.hint-add"));
-        }
-        final ItemStack icon = machine.getItem().clone();
-        icon.setAmount(1);
-        final ItemMeta meta = icon.getItemMeta();
-        if (meta != null) {
-            final List<String> lore = meta.hasLore() && meta.getLore() != null ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add("");
-            lore.add(String.format(Lang.getString("messages.machine-case.title"), count, max));
-            lore.add(Lang.getString("messages.machine-case.hint-add"));
-            lore.add(Lang.getString("messages.machine-case.hint-take"));
-            lore.add(Lang.getString("messages.machine-case.hint-all"));
-            lore.add(String.format(Lang.getString("messages.machine-case.hint-batch"), count));
-            meta.setLore(lore);
-            icon.setItemMeta(meta);
-        }
-        return icon;
-    }
-
-    private @NotNull ItemStack progressIcon(@Nullable State state) {
-        if (state == null || !state.working) {
-            return new CustomItemStack(Material.GRAY_STAINED_GLASS_PANE, Lang.getString("messages.machine-case.idle"));
-        }
-        final int done = Math.max(0, state.total - state.remaining);
-        final int percent = Math.min(100, done * 100 / Math.max(1, state.total));
-        final int filled = percent * BAR_LENGTH / 100;
-        final StringBuilder bar = new StringBuilder("&a");
-        for (int i = 0; i < BAR_LENGTH; i++) {
-            if (i == filled) {
-                bar.append("&8");
-            }
-            bar.append('▌');
-        }
-        return new CustomItemStack(
-            Material.LIME_STAINED_GLASS_PANE,
-            bar + " &f" + percent + "%",
-            String.format(Lang.getString("messages.machine-case.progress-info"), state.amount));
     }
 
     private void showProgress(@NotNull BlockMenu menu, @Nullable State state) {
@@ -248,141 +205,14 @@ public class MachineCase extends AutoCrafter {
         }
     }
 
-    private static @Nullable String allowedIdOf(@Nullable ItemStack stack) {
-        if (stack == null || stack.getType().isAir()) {
-            return null;
-        }
-        final SlimefunItem item = SlimefunItem.getByItem(stack);
-        return item != null && allowedMachines().contains(item.getId()) ? item.getId() : null;
-    }
-
-    /**
+        /**
      * left click: put the machines of the cursor in / take one stack out; right click: put one in / take all out
      * (until the inventory is full); shift + right click: put in every machine of the inventory.
      */
-    private void click(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
-        final ItemStack cursor = player.getItemOnCursor();
-        final boolean hasCursor = cursor != null && !cursor.getType().isAir();
-        if (action.isRightClicked() && action.isShiftClicked()) {
-            depositInventory(player, menu);
-        } else if (hasCursor) {
-            deposit(player, menu, cursor, action.isRightClicked());
-        } else {
-            withdraw(player, menu, action.isRightClicked());
-        }
-        refresh(menu);
-    }
-
-    private void depositInventory(@NotNull Player player, @NotNull BlockMenu menu) {
-        final Location location = menu.getLocation();
-        String id = machines(location) > 0 ? machineId(location) : null;
-        int count = machines(location);
-        final int max = maxMachines();
-        boolean found = false;
-        final ItemStack[] contents = player.getInventory().getStorageContents();
-        for (int i = 0; i < contents.length && count < max; i++) {
-            final String stackId = allowedIdOf(contents[i]);
-            if (stackId == null || (id != null && !id.equals(stackId))) {
-                continue;
-            }
-            id = stackId;
-            found = true;
-            final int amount = Math.min(contents[i].getAmount(), max - count);
-            count += amount;
-            if (amount >= contents[i].getAmount()) {
-                player.getInventory().setItem(i, null);
-            } else {
-                contents[i].setAmount(contents[i].getAmount() - amount);
-                player.getInventory().setItem(i, contents[i]);
-            }
-        }
-        if (found) {
-            store(location, id, count);
-            if (count >= max) {
-                player.sendMessage(String.format(Lang.getString("messages.machine-case.full"), max));
-            }
-        } else {
-            player.sendMessage(Lang.getString("messages.machine-case.invalid"));
-        }
-    }
-
-    private void deposit(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ItemStack cursor, boolean one) {
-        final String id = allowedIdOf(cursor);
-        if (id == null) {
-            player.sendMessage(Lang.getString("messages.machine-case.invalid"));
-            return;
-        }
-
-        final Location location = menu.getLocation();
-        final int count = machines(location);
-        final String held = machineId(location);
-        if (count > 0 && held != null && !held.equals(id)) {
-            player.sendMessage(Lang.getString("messages.machine-case.other"));
-            return;
-        }
-        final int space = maxMachines() - count;
-        if (space <= 0) {
-            player.sendMessage(String.format(Lang.getString("messages.machine-case.full"), maxMachines()));
-            return;
-        }
-
-        final int amount = Math.min(one ? 1 : cursor.getAmount(), Math.min(space, cursor.getAmount()));
-        store(location, id, count + amount);
-        final int left = cursor.getAmount() - amount;
-        if (left <= 0) {
-            player.setItemOnCursor(null);
-        } else {
-            cursor.setAmount(left);
-            player.setItemOnCursor(cursor);
-        }
-    }
-
-    private void withdraw(@NotNull Player player, @NotNull BlockMenu menu, boolean all) {
-        final Location location = menu.getLocation();
-        if (isWorking(location)) {
-            player.sendMessage(Lang.getString("messages.machine-case.locked"));
-            return;
-        }
-
-        final String id = machineId(location);
-        final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
-        int count = machines(location);
-        if (machine == null || count <= 0) {
-            return;
-        }
-
-        final int stack = machine.getItem().getMaxStackSize();
-        do {
-            final int amount = Math.min(stack, count);
-            final ItemStack give = machine.getItem().clone();
-            give.setAmount(amount);
-            final Map<Integer, ItemStack> leftover = player.getInventory().addItem(give);
-            final int notGiven = leftover.values().stream().mapToInt(ItemStack::getAmount).sum();
-            count -= amount - notGiven;
-            store(location, id, count);
-            if (notGiven > 0) {
-                player.sendMessage(Lang.getString("messages.machine-case.inventory-full"));
-                return;
-            }
-        } while (all && count > 0);
-    }
-
-    @Override
+                    @Override
     protected void onBreak(@NotNull BlockBreakEvent event) {
         final Location location = event.getBlock().getLocation();
-        int count = machines(location);
-        final String id = machineId(location);
-        final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
-        if (machine != null && location.getWorld() != null) {
-            final int stack = machine.getItem().getMaxStackSize();
-            final Location at = location.clone().add(0.5, 0.5, 0.5);
-            while (count > 0) {
-                final ItemStack drop = machine.getItem().clone();
-                drop.setAmount(Math.min(stack, count));
-                count -= drop.getAmount();
-                location.getWorld().dropItemNaturally(at, drop);
-            }
-        }
+        machineSlot.dropAll(location);
         super.onBreak(event);
         states.remove(location);
     }
@@ -396,29 +226,8 @@ public class MachineCase extends AutoCrafter {
     // ---- the machine inside: time and energy ----
 
     /** ticks one craft takes in the machine: its own time, the speed of machine-speed.yml and its processing speed */
-    private static int ticksOf(@NotNull SlimefunItem machine) {
-        int speed = 1;
-        String speedId = machine.getId();
-        int seconds = 15;
-        if (machine instanceof AContainer container) {
-            speed = Math.max(1, container.getSpeed());
-        }
-        try {
-            seconds = (int) machine.getClass().getMethod("getTimeProcess").invoke(machine);
-            speedId = (String) machine.getClass().getMethod("getSpeedId").invoke(machine);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // a machine without these is treated as the default
-        }
-        final int ticks = Math.max(1, SpeedHook.ticks(speedId, Math.max(1, seconds) * 2));
-        return Math.max(1, (ticks + speed - 1) / speed);
-    }
-
-    /** energy one craft costs in the machine: its energy per tick for every tick it runs */
-    private static long chargeOf(@NotNull SlimefunItem machine, int ticks) {
-        return machine instanceof AContainer container ? (long) container.getEnergyConsumption() * ticks : 0L;
-    }
-
-    // ---- crafting ----
+        /** energy one craft costs in the machine: its energy per tick for every tick it runs */
+        // ---- crafting ----
 
     @Override
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
@@ -461,8 +270,8 @@ public class MachineCase extends AutoCrafter {
 
     private boolean start(@NotNull BlockMenu blockMenu, @NotNull State state) {
         final Location location = blockMenu.getLocation();
-        final int machines = machines(location);
-        final String id = machineId(location);
+        final int machines = machineSlot.count(location);
+        final String id = machineSlot.id(location);
         final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
         if (machines <= 0 || machine == null) {
             // nothing inside: do not even look at the network
@@ -482,8 +291,8 @@ public class MachineCase extends AutoCrafter {
             return false;
         }
 
-        final int ticks = ticksOf(machine);
-        final long charge = chargeOf(machine, ticks);
+        final int ticks = MachineTiming.ticksOf(machine);
+        final long charge = MachineTiming.chargeOf(machine, ticks);
         final long byPower = charge <= 0 ? machines : context.root().getRootPower() / charge;
         final int amount = (int) Math.min(Math.min(machines, byPower), ingredientCrafts(context.root(), context.instance()));
         if (amount <= 0) {
@@ -519,9 +328,9 @@ public class MachineCase extends AutoCrafter {
     }
 
     private long chargeFor(@NotNull BlockMenu blockMenu) {
-        final String id = machineId(blockMenu.getLocation());
+        final String id = machineSlot.id(blockMenu.getLocation());
         final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
-        return machine == null ? 0 : chargeOf(machine, ticksOf(machine));
+        return machine == null ? 0 : MachineTiming.chargeOf(machine, MachineTiming.ticksOf(machine));
     }
 
     private static @NotNull Map<ItemStack, Integer> perCraft(@NotNull BlueprintInstance instance) {

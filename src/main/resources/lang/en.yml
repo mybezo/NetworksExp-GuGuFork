@@ -122,6 +122,20 @@ messages:
     wildchests-trigger-success: "WildChests Test Successful!"
     wildchests-trigger-failed: "WildChests Test Failed!"
     status_view: "Location %s returned info: %s"
+  input-case:
+    title: "&6Input: &f%s &7/ &f%s"
+    empty: "&cNo input"
+    hint-add: "&7Left click with the item in your hand: add it. Right click: add 1"
+    hint-take: "&7Right click: take all out (until your inventory is full)"
+    hint-all: "&7Shift + right click: add all the fitting items of your inventory"
+    hint-batch: "&7Lets up to &f%s &7machines run"
+    invalid: "<warning>This item cannot be used as input by the machines of this case"
+    other: "<warning>Take out the other input first, a case holds one kind"
+    locked: "<warning>The input cannot be taken out while the case is working"
+    full: "<warning>The input is full, it holds at most %s"
+    inventory-full: "<warning>Your inventory is full, the rest stays in the case"
+    idle: "&cIdle"
+    progress-info: "&7Crafts: &f%s"
   machine-case:
     title: "&6Machines: &f%s &7/ &f%s"
     empty: "&cNo machines"
@@ -2921,6 +2935,15 @@ items:
       - "&7network for ingredients and energy"
       - ""
       - "&7Time and energy are those of the machine inside"
+
+  NTW_EXPANSION_INPUT_MACHINE_CASE:
+    name: "Network Input Machine Case"
+    lore:
+      - "&7Holds machines that take an item as input"
+      - "&7(like the Virtual Garden), up to 4096,"
+      - "&7and runs one machine for every input item"
+      - "&7The input is not used up"
+      - "&7Energy goes to the network, results come back to it"
 
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "Network Auto Magic Workbench"

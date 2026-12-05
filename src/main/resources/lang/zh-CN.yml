@@ -122,6 +122,20 @@ messages:
     wildchests-trigger-success: "WildChests 测试成功!"
     wildchests-trigger-failed: "WildChests 测试失败!"
     status_view: "位置 %s 反馈了信息: %s"
+  input-case:
+    title: "&6输入: &f%s &7/ &f%s"
+    empty: "&c没有输入"
+    hint-add: "&7手持物品左键: 放入, 右键: 放入1个"
+    hint-take: "&7右键: 全部取出 (直到背包满)"
+    hint-all: "&7Shift + 右键: 放入背包中所有可用物品"
+    hint-batch: "&7最多让 &f%s &7台机器运行"
+    invalid: "<warning>此机箱中的机器不能使用该物品作为输入"
+    other: "<warning>请先取出其他输入, 一个机箱只能放一种"
+    locked: "<warning>工作期间不能取出输入"
+    full: "<warning>输入已满, 最多放 %s"
+    inventory-full: "<warning>背包已满, 剩余物品留在机箱中"
+    idle: "&c空闲"
+    progress-info: "&7合成次数: &f%s"
   machine-case:
     title: "&6机器: &f%s &7/ &f%s"
     empty: "&c没有机器"
@@ -2975,6 +2989,15 @@ items:
       - "&7原料和能量取自网络"
       - ""
       - "&7时间和能量与内部机器相同"
+
+  NTW_EXPANSION_INPUT_MACHINE_CASE:
+    name: "网络输入机器机箱"
+    lore:
+      - "&7可存放需要输入物品的机器"
+      - "&7(如虚拟花园), 最多 4096 台,"
+      - "&7每个输入物品对应一台机器运行"
+      - "&7输入物品不会被消耗"
+      - "&7能量取自网络, 产物送回网络"
 
   NTW_EXPANSION_AUTO_MAGIC_WORKBENCH:
     name: "网络自动魔法工作台"

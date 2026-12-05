@@ -204,6 +204,8 @@ public class ExpansionItemStacks {
     // Auto Crafters
     public static final SlimefunItemStack MACHINE_CASE =
         Theme.random(Lang.getItem("NTW_EXPANSION_MACHINE_CASE", Material.SHROOMLIGHT), Theme.MACHINE);
+    public static final SlimefunItemStack INPUT_MACHINE_CASE =
+        Theme.random(Lang.getItem("NTW_EXPANSION_INPUT_MACHINE_CASE", Material.MOSS_BLOCK), Theme.MACHINE);
     public static final SlimefunItemStack AUTO_MAGIC_WORKBENCH =
         Theme.random(Lang.getItem("NTW_EXPANSION_AUTO_MAGIC_WORKBENCH", Material.BOOKSHELF), Theme.MACHINE);
     public static final SlimefunItemStack AUTO_MAGIC_WORKBENCH_WITHHOLDING = Theme.random(

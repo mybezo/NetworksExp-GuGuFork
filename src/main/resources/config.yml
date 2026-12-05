@@ -263,3 +263,11 @@ items:
   NTW_EXPANSION_LINE_POWER_OUTLET_11:
     max-distance: 32
     rate: 2147483647
+
+# The Network Input Machine Case holds machines that take an item as input (the input is not used up).
+# It uses machine-case.max-machines as the most items per counter.
+input-machine-case:
+  machines:
+    - SUPREME_VIRTUAL_GARDEN_I
+    - SUPREME_VIRTUAL_GARDEN_II
+    - SUPREME_VIRTUAL_GARDEN_III
