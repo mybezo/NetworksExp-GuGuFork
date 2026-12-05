@@ -6,6 +6,7 @@ import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
+import io.github.thebusybiscuit.slimefun4.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -122,8 +123,8 @@ public class InputMachineCase extends AutoCrafter {
         return RECIPES.computeIfAbsent(machineId, id -> {
             final Map<Material, ItemStack> map = new HashMap<>();
             final SlimefunItem machine = SlimefunItem.getById(id);
-            if (machine != null) {
-                final List<ItemStack> display = machine.getDisplayRecipes();
+            if (machine instanceof RecipeDisplayItem displayItem) {
+                final List<ItemStack> display = displayItem.getDisplayRecipes();
                 for (int i = 0; i + 1 < display.size(); i += 2) {
                     final ItemStack in = display.get(i);
                     final ItemStack out = display.get(i + 1);
