@@ -81,7 +81,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         this.withholding = withholding;
 
         this.getSlotsToDrop().add(BLUEPRINT_SLOT);
-        this.getSlotsToDrop().add(OUTPUT_SLOT);
+        this.getSlotsToDrop().add(outputSlot());
 
         addItemHandler(new BlockTicker() {
             @Override
@@ -169,7 +169,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         }
 
         if (!withholding) {
-            final ItemStack stored = blockMenu.getItemInSlot(OUTPUT_SLOT);
+            final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
             if (stored != null && stored.getType() != Material.AIR) {
                 root.addItemStack(blockMenu.getLocation(), stored);
             }
@@ -229,7 +229,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             return null;
         }
 
-        final ItemStack output = blockMenu.getItemInSlot(OUTPUT_SLOT);
+        final ItemStack output = blockMenu.getItemInSlot(outputSlot());
         int blueprintAmount = forcedAmount > 0 ? forcedAmount : canBlueprintStack() ? blueprint.getAmount() : 1;
 
         ItemStack targetOutput = instance.getItemStack();
@@ -300,7 +300,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             root.addItemStack(blockMenu.getLocation(), crafted);
         }
         if (crafted != null && crafted.getType() != Material.AIR) {
-            BlockMenuUtil.pushItem(blockMenu, crafted, OUTPUT_SLOT);
+            BlockMenuUtil.pushItem(blockMenu, crafted, outputSlot());
         }
         sendFeedback(blockMenu.getLocation(), FeedbackType.WORKING);
         return true;
@@ -384,11 +384,16 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             @Override
             public int[] getSlotsAccessedByItemTransport(ItemTransportFlow flow) {
                 if (AutoCrafter.this.withholding && flow == ItemTransportFlow.WITHDRAW) {
-                    return new int[]{OUTPUT_SLOT};
+                    return new int[]{outputSlot()};
                 }
                 return new int[0];
             }
         };
+    }
+
+    /** The slot that holds the result when the network is full, a crafter with its own layout can move it. */
+    protected int outputSlot() {
+        return OUTPUT_SLOT;
     }
 
     /**

@@ -57,7 +57,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class MachineCase extends AutoCrafter {
 
-    public static final int MACHINE_SLOT = 13;
+    /** left: the blueprint ({@link #BLUEPRINT_SLOT}), middle: the progress, right: the machines */
+    public static final int PROGRESS_SLOT = 13;
+    public static final int MACHINE_SLOT = 16;
+    /** holds what did not fit in a full network, under the progress */
+    public static final int OVERFLOW_SLOT = 22;
     /** Slimefun ticks (0.5 s) to wait before looking at the network again after a failed attempt. */
     public static final int RETRY_TICKS = 10;
 
@@ -78,6 +82,8 @@ public class MachineCase extends AutoCrafter {
         @Nullable ItemStack blueprint;
         @Nullable BlueprintInstance instance;
         int amount = 1;
+        /** ticks the running craft takes, for the progress */
+        int total = 1;
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
@@ -89,6 +95,11 @@ public class MachineCase extends AutoCrafter {
         ItemStack @NotNull [] recipe,
         @Nullable CraftType craftType) {
         super(itemGroup, item, recipeType, recipe, 0, false, craftType);
+    }
+
+    @Override
+    protected int outputSlot() {
+        return OVERFLOW_SLOT;
     }
 
     // ---- config ----
@@ -132,11 +143,26 @@ public class MachineCase extends AutoCrafter {
     @Override
     protected void initMenu(@NotNull BlockMenuPreset preset) {
         preset.addItem(MACHINE_SLOT, icon(null, 0), (player, slot, item, action) -> false);
+        preset.addItem(PROGRESS_SLOT, progressIcon(null), (player, slot, item, action) -> false);
     }
 
     @Override
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
         refresh(menu);
+        menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(states.get(menu.getLocation())));
+        // the overflow slot is a normal slot: items can be taken out, nothing can be put in
+        menu.addMenuClickHandler(OVERFLOW_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
+            @Override
+            public boolean onClick(@NotNull InventoryClickEvent event, @NotNull Player player, int slot,
+                                   @Nullable ItemStack cursor, @NotNull ClickAction action) {
+                return cursor == null || cursor.getType().isAir();
+            }
+
+            @Override
+            public boolean onClick(@NotNull Player player, int slot, @Nullable ItemStack item, @NotNull ClickAction action) {
+                return true;
+            }
+        });
         menu.addMenuClickHandler(MACHINE_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
             @Override
             public boolean onClick(
@@ -179,11 +205,30 @@ public class MachineCase extends AutoCrafter {
             lore.add(String.format(Lang.getString("messages.machine-case.title"), count, max));
             lore.add(Lang.getString("messages.machine-case.hint-add"));
             lore.add(Lang.getString("messages.machine-case.hint-take"));
+            lore.add(Lang.getString("messages.machine-case.hint-all"));
             lore.add(String.format(Lang.getString("messages.machine-case.hint-batch"), count));
             meta.setLore(lore);
             icon.setItemMeta(meta);
         }
         return icon;
+    }
+
+    private @NotNull ItemStack progressIcon(@Nullable State state) {
+        if (state == null || !state.working) {
+            return new CustomItemStack(Material.GRAY_STAINED_GLASS_PANE, Lang.getString("messages.machine-case.idle"));
+        }
+        final int done = Math.max(0, state.total - state.remaining);
+        final int percent = Math.min(100, done * 100 / Math.max(1, state.total));
+        return new CustomItemStack(
+            Material.LIME_STAINED_GLASS_PANE,
+            String.format(Lang.getString("messages.machine-case.progress"), percent),
+            String.format(Lang.getString("messages.machine-case.progress-info"), state.amount, (state.remaining + 1) / 2));
+    }
+
+    private void showProgress(@NotNull BlockMenu menu, @Nullable State state) {
+        if (menu.hasViewer()) {
+            menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(state));
+        }
     }
 
     private static @Nullable String allowedIdOf(@Nullable ItemStack stack) {
@@ -194,14 +239,54 @@ public class MachineCase extends AutoCrafter {
         return item != null && allowedMachines().contains(item.getId()) ? item.getId() : null;
     }
 
+    /**
+     * left click: put the machines of the cursor in / take one stack out; right click: put one in / take all out
+     * (until the inventory is full); shift + right click: put in every machine of the inventory.
+     */
     private void click(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
         final ItemStack cursor = player.getItemOnCursor();
-        if (cursor != null && !cursor.getType().isAir()) {
+        final boolean hasCursor = cursor != null && !cursor.getType().isAir();
+        if (action.isRightClicked() && action.isShiftClicked()) {
+            depositInventory(player, menu);
+        } else if (hasCursor) {
             deposit(player, menu, cursor, action.isRightClicked());
         } else {
-            withdraw(player, menu, action);
+            withdraw(player, menu, action.isRightClicked());
         }
         refresh(menu);
+    }
+
+    private void depositInventory(@NotNull Player player, @NotNull BlockMenu menu) {
+        final Location location = menu.getLocation();
+        String id = machines(location) > 0 ? machineId(location) : null;
+        int count = machines(location);
+        final int max = maxMachines();
+        boolean found = false;
+        final ItemStack[] contents = player.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length && count < max; i++) {
+            final String stackId = allowedIdOf(contents[i]);
+            if (stackId == null || (id != null && !id.equals(stackId))) {
+                continue;
+            }
+            id = stackId;
+            found = true;
+            final int amount = Math.min(contents[i].getAmount(), max - count);
+            count += amount;
+            if (amount >= contents[i].getAmount()) {
+                player.getInventory().setItem(i, null);
+            } else {
+                contents[i].setAmount(contents[i].getAmount() - amount);
+                player.getInventory().setItem(i, contents[i]);
+            }
+        }
+        if (found) {
+            store(location, id, count);
+            if (count >= max) {
+                player.sendMessage(String.format(Lang.getString("messages.machine-case.full"), max));
+            }
+        } else {
+            player.sendMessage(Lang.getString("messages.machine-case.invalid"));
+        }
     }
 
     private void deposit(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ItemStack cursor, boolean one) {
@@ -235,7 +320,7 @@ public class MachineCase extends AutoCrafter {
         }
     }
 
-    private void withdraw(@NotNull Player player, @NotNull BlockMenu menu, @NotNull ClickAction action) {
+    private void withdraw(@NotNull Player player, @NotNull BlockMenu menu, boolean all) {
         final Location location = menu.getLocation();
         if (isWorking(location)) {
             player.sendMessage(Lang.getString("messages.machine-case.locked"));
@@ -251,7 +336,7 @@ public class MachineCase extends AutoCrafter {
 
         final int stack = machine.getItem().getMaxStackSize();
         do {
-            final int amount = action.isRightClicked() ? 1 : Math.min(stack, count);
+            final int amount = Math.min(stack, count);
             final ItemStack give = machine.getItem().clone();
             give.setAmount(amount);
             final Map<Integer, ItemStack> leftover = player.getInventory().addItem(give);
@@ -262,7 +347,7 @@ public class MachineCase extends AutoCrafter {
                 player.sendMessage(Lang.getString("messages.machine-case.inventory-full"));
                 return;
             }
-        } while (action.isShiftClicked() && count > 0);
+        } while (all && count > 0);
     }
 
     @Override
@@ -338,6 +423,7 @@ public class MachineCase extends AutoCrafter {
                 state.remaining--;
             }
             if (state.remaining > 0) {
+                showProgress(blockMenu, state);
                 return TimedCrafterStats.Kind.COUNT;
             }
             if (!finish(blockMenu, state)) {
@@ -345,6 +431,7 @@ public class MachineCase extends AutoCrafter {
                 return TimedCrafterStats.Kind.FAIL;
             }
             state.working = false;
+            showProgress(blockMenu, state);
             return TimedCrafterStats.Kind.FINISH;
         }
 
@@ -399,7 +486,9 @@ public class MachineCase extends AutoCrafter {
         state.amount = amount;
         context.root().removeRootPower(total);
         state.remaining = ticks;
+        state.total = ticks;
         state.working = true;
+        showProgress(blockMenu, state);
         sendFeedback(location, FeedbackType.WORKING);
         return true;
     }
