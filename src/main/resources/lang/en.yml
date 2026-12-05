@@ -4927,6 +4927,7 @@ groups:
       sub_menu_cellnet: "<color_random_string>Cargo & Storage - Cell Storage"
       main_menu_functional_machine: "<color_random_string>Functional Machines"
       sub_menu_core_machine: "<color_random_string>Functional Machines - Core Machines"
+      sub_menu_network_machine: "<color_random_string>Functional Machines - Network Machine"
       sub_menu_advanced_networks: "<color_random_string>Functional Machines - Advanced Network Machines"
       sub_menu_bridge: "<color_random_string>Functional Machines - More Bridges"
       sub_menu_encoder: "<color_random_string>Functional Machines - Encoders"

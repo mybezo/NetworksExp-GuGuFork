@@ -111,6 +111,11 @@ public class SetupUtil {
             ExpansionItems.SMART_GRABBER.registerThis(), ExpansionItems.SMART_PUSHER.registerThis());
 
         /* functional machines */
+        ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE.addTo(
+            ExpansionItems.MACHINE_CASE.registerThis(),
+            ExpansionItems.MACHINE_BLUEPRINT.registerThis(),
+            ExpansionItems.MACHINE_RECIPE_ENCODER.registerThis());
+
         ExpansionItemsMenus.SUB_MENU_CORE_MACHINE.addTo(
             ExpansionItems.NETWORKS_EXPANSION_WORKBENCH.registerThis(),
             ExpansionItems.STORAGE_UNIT_UPGRADE_TABLE.registerThis());
@@ -220,7 +225,6 @@ public class SetupUtil {
             ExpansionItems.GRIND_STONE_BLUEPRINT.registerThis(),
             ExpansionItems.JUICER_BLUEPRINT.registerThis(),
             ExpansionItems.ORE_CRUSHER_BLUEPRINT.registerThis(),
-            ExpansionItems.MACHINE_BLUEPRINT.registerThis(),
             ExpansionItems.PRESSURE_CHAMBER_BLUEPRINT.registerThis());
 
         ExpansionItemsMenus.SUB_MENU_CORE_MACHINE.addTo(
@@ -234,9 +238,7 @@ public class SetupUtil {
             ExpansionItems.GRIND_STONE_RECIPE_ENCODER.registerThis(),
             ExpansionItems.JUICER_RECIPE_ENCODER.registerThis(),
             ExpansionItems.ORE_CRUSHER_RECIPE_ENCODER.registerThis(),
-            ExpansionItems.MACHINE_RECIPE_ENCODER.registerThis(),
             ExpansionItems.PRESSURE_CHAMBER_RECIPE_ENCODER.registerThis(),
-            ExpansionItems.MACHINE_CASE.registerThis(),
             ExpansionItems.AUTO_MAGIC_WORKBENCH.registerThis(),
             ExpansionItems.AUTO_ARMOR_FORGE.registerThis(),
             ExpansionItems.AUTO_SMELTERY.registerThis(),
@@ -335,10 +337,12 @@ public class SetupUtil {
 
         ExpansionItemsMenus.MAIN_ITEM_GROUP.addTo(
             ExpansionItemsMenus.MAIN_MENU_FUNCTIONAL_MACHINE,
+            ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE,
             ExpansionItemsMenus.SUB_MENU_CORE_MACHINE,
             ExpansionItemsMenus.SUB_MENU_ADVANCED_NETWORKS,
             ExpansionItemsMenus.SUB_MENU_BRIDGE);
         ExpansionItemsMenus.MAIN_MENU_FUNCTIONAL_MACHINE.addFrom(
+            ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE,
             ExpansionItemsMenus.SUB_MENU_CORE_MACHINE,
             ExpansionItemsMenus.SUB_MENU_ADVANCED_NETWORKS,
             ExpansionItemsMenus.SUB_MENU_BRIDGE);

@@ -5063,6 +5063,7 @@ groups:
       sub_menu_cellnet: "<color_random_string>货运与存储 - 元件储存"
       main_menu_functional_machine: "<color_random_string>功能机器"
       sub_menu_core_machine: "<color_random_string>功能机器 - 核心机器"
+      sub_menu_network_machine: "<color_random_string>功能机器 - 网络机器"
       sub_menu_advanced_networks: "<color_random_string>功能机器 - 更高级的网络机器"
       sub_menu_bridge: "<color_random_string>功能机器 - 更多的网桥"
       sub_menu_encoder: "<color_random_string>功能机器 - 编码器"
