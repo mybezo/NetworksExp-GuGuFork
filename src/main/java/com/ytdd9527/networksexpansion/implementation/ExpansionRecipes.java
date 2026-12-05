@@ -1632,7 +1632,7 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
 
-    // Boosted Uranium x2, Network Auto Crafter x2, Advanced Nanobots x2, Network Pusher, Network Grabber
+    // Boosted Uranium x2, Network Auto Crafter x3, Advanced Nanobots x2, Network Pusher, Network Grabber
     public static final ItemStack[] MACHINE_CASE = {
         SlimefunItems.BOOSTED_URANIUM,
         NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
@@ -1642,7 +1642,7 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
         NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
         NetworkSlimefunItems.NETWORK_GRABBER.getItem(),
-        null
+        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem()
     };
 
     public static final ItemStack[] AUTO_MAGIC_WORKBENCH = {
