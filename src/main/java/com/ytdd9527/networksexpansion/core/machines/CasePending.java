@@ -40,7 +40,7 @@ final class CasePending {
                 if (count > 0) {
                     list.add(new Entry(item, count));
                 }
-            } catch (IllegalArgumentException | RuntimeException ignored) {
+            } catch (RuntimeException ignored) {
                 // a broken entry is dropped
             }
         }
