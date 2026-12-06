@@ -160,8 +160,14 @@ public class InputMachineCase extends AutoCrafter {
     }
 
     public static @NotNull List<String> allowedMachines() {
-        final List<String> list = Networks.getInstance().getConfig().getStringList(ALLOWED_KEY);
-        return list.isEmpty() ? DEFAULT_ALLOWED : list;
+        // the defaults always count, so machines added in an update work with an older config.yml
+        final List<String> list = new ArrayList<>(DEFAULT_ALLOWED);
+        for (String id : Networks.getInstance().getConfig().getStringList(ALLOWED_KEY)) {
+            if (!list.contains(id)) {
+                list.add(id);
+            }
+        }
+        return list;
     }
 
     // ---- the recipes of the machines ----
