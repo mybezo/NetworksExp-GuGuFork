@@ -470,7 +470,7 @@ public class InputMachineCase extends AutoCrafter {
         }
     }
 
-    /** the registered item shows the stock of the network, otherwise the counter is shown */
+    /** the registered item shows what the case holds and what the network has */
     private void refreshInput(@NotNull BlockMenu menu) {
         final Location location = menu.getLocation();
         final Material material = registered(location);
@@ -480,17 +480,86 @@ public class InputMachineCase extends AutoCrafter {
         }
         final NetworkRoot root = rootOf(location);
         final int stock = root == null ? 0 : root.getAmount(new ItemStack(material));
-        final ItemStack icon = new ItemStack(material);
+        final int held = material.name().equals(inputSlot.id(location)) ? inputSlot.count(location) : 0;
+        final ItemStack icon = new ItemStack(material, Math.max(1, Math.min(held, material.getMaxStackSize())));
         final ItemMeta meta = icon.getItemMeta();
         if (meta != null) {
             meta.setLore(List.of(
                 "",
                 text("registered"),
+                String.format(text("registered-held"), held),
                 String.format(text("registered-stock"), stock),
                 text("registered-clear")));
             icon.setItemMeta(meta);
         }
         menu.replaceExistingItem(INPUT_SLOT, icon);
+    }
+
+    /** keeps one input item per machine in the case: takes what is missing from the network, gives back the rest */
+    private void sync(@NotNull Location location, @NotNull Material material, int target) {
+        final String id = inputSlot.id(location);
+        if (id != null && !id.equals(material.name()) && inputSlot.count(location) > 0) {
+            return;
+        }
+        int have = material.name().equals(id) ? inputSlot.count(location) : 0;
+        if (have == target) {
+            return;
+        }
+        final NetworkRoot root = rootOf(location);
+        if (root == null) {
+            return;
+        }
+        if (have < target) {
+            final ItemStack got = root.getItemStack(location, new ItemRequest(new ItemStack(material), target - have));
+            if (got != null) {
+                have += got.getAmount();
+            }
+        } else {
+            have -= (have - target) - returnToNetwork(location, root, material, have - target);
+        }
+        inputSlot.set(location, have > 0 ? material.name() : null, have);
+    }
+
+    /** sends items to the network, returns how many did not fit */
+    private static int returnToNetwork(
+        @NotNull Location location, @NotNull NetworkRoot root, @NotNull Material material, int amount) {
+        int left = amount;
+        while (left > 0) {
+            final ItemStack part = new ItemStack(material, Math.min(material.getMaxStackSize(), left));
+            final int size = part.getAmount();
+            root.addItemStack(location, part);
+            left -= size - part.getAmount();
+            if (part.getAmount() > 0) {
+                break;
+            }
+        }
+        return left;
+    }
+
+    /** ends the registration: the worn tool and the stock go to the player, what does not fit goes to the network */
+    private void release(@NotNull Player player, @NotNull Location location, @NotNull Material material) {
+        returnPool(player, location);
+        int left = material.name().equals(inputSlot.id(location)) ? inputSlot.count(location) : 0;
+        while (left > 0) {
+            final int size = Math.min(material.getMaxStackSize(), left);
+            final int notFit = player.getInventory().addItem(new ItemStack(material, size)).values().stream()
+                .mapToInt(ItemStack::getAmount).sum();
+            left -= size - notFit;
+            if (notFit > 0) {
+                break;
+            }
+        }
+        if (left > 0) {
+            final NetworkRoot root = rootOf(location);
+            if (root != null) {
+                left = returnToNetwork(location, root, material, left);
+            }
+        }
+        inputSlot.set(location, left > 0 ? material.name() : null, left);
+        register(location, null);
+        if (left > 0) {
+            player.sendMessage(text("inventory-full"));
+        }
     }
 
     /**
@@ -511,15 +580,17 @@ public class InputMachineCase extends AutoCrafter {
                 final NetworkRoot root = rootOf(location);
                 if (material != null && root != null && root.getAmount(new ItemStack(material)) > 0) {
                     if (material != held) {
-                        returnPool(player, location);
+                        release(player, location, held);
+                        if (inputSlot.count(location) == 0) {
+                            register(location, material);
+                            sync(location, material, machineSlot.count(location));
+                        }
                     }
-                    register(location, material);
                 } else {
                     player.sendMessage(text("not-in-network"));
                 }
             } else if (action.isRightClicked()) {
-                returnPool(player, location);
-                register(location, null);
+                release(player, location, held);
             }
             refreshInput(menu);
             return;
@@ -533,6 +604,7 @@ public class InputMachineCase extends AutoCrafter {
                 && root != null
                 && root.getAmount(new ItemStack(material)) > 0) {
                 register(location, material);
+                sync(location, material, machineSlot.count(location));
                 refreshInput(menu);
                 return;
             }
@@ -667,6 +739,9 @@ public class InputMachineCase extends AutoCrafter {
         }
 
         final Material registeredInput = registered(location);
+        if (registeredInput != null) {
+            sync(location, registeredInput, machines);
+        }
         final String manualId = inputSlot.id(location);
         final Material input = registeredInput != null ? registeredInput : manualId == null ? null : Material.getMaterial(manualId);
         final Recipe recipe = input == null ? null : recipesOf(machineId).get(input);
@@ -681,9 +756,7 @@ public class InputMachineCase extends AutoCrafter {
             return false;
         }
 
-        final long available = registeredInput != null
-            ? root.getAmount(new ItemStack(input))
-            : inputSlot.count(location);
+        final long available = input.name().equals(inputSlot.id(location)) ? inputSlot.count(location) : 0;
         final long units;
         if (isAquarium(machineId)) {
             // 2 durability per craft, the part of a tool that is left counts too
@@ -754,21 +827,11 @@ public class InputMachineCase extends AutoCrafter {
         }
 
         final int tools = (int) ((need - pool + max - 1) / max);
-        if (registered(location) != null) {
-            final ItemStack got = root.getItemStack(location, new ItemRequest(new ItemStack(material), tools));
-            if (got == null || got.getAmount() < tools) {
-                if (got != null) {
-                    root.addItemStack(location, got);
-                }
-                return false;
-            }
-        } else {
-            final int have = inputSlot.count(location);
-            if (have < tools) {
-                return false;
-            }
-            inputSlot.set(location, inputSlot.id(location), have - tools);
+        final int have = material.name().equals(inputSlot.id(location)) ? inputSlot.count(location) : 0;
+        if (have < tools) {
+            return false;
         }
+        inputSlot.set(location, material.name(), have - tools);
         setPool(location, material, pool + (long) tools * max - need);
         return true;
     }
