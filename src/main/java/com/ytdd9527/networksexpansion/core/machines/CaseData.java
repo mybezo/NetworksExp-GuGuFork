@@ -31,6 +31,28 @@ final class CaseData {
         return value == null ? "" : value;
     }
 
+    /** adds to a number kept in the block data (statistics) */
+    static void addLong(@NotNull Location location, @NotNull String key, long delta) {
+        if (delta == 0) {
+            return;
+        }
+        long value = 0;
+        try {
+            value = Long.parseLong(get(location, key));
+        } catch (NumberFormatException ignored) {
+            // starts at 0
+        }
+        StorageCacheUtils.setData(location, key, Long.toString(Math.max(0, value + delta)));
+    }
+
+    static long getLong(@NotNull Location location, @NotNull String key) {
+        try {
+            return Long.parseLong(get(location, key));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /**
      * @return the item to drop with the data of {@code keys} and {@code summary} as its lore, or {@code null} if
      *     the case holds nothing and drops as usual

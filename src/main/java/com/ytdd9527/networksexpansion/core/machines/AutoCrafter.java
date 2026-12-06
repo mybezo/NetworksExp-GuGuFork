@@ -172,7 +172,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             return null;
         }
 
-        if (!withholding) {
+        if (!withholding && outputSlot() >= 0) {
             final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
             if (stored != null && stored.getType() != Material.AIR) {
                 root.addItemStack(blockMenu.getLocation(), stored);
@@ -233,7 +233,7 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             return null;
         }
 
-        final ItemStack output = blockMenu.getItemInSlot(outputSlot());
+        final ItemStack output = outputSlot() >= 0 ? blockMenu.getItemInSlot(outputSlot()) : null;
         int blueprintAmount = forcedAmount > 0 ? forcedAmount : canBlueprintStack() ? blueprint.getAmount() : 1;
 
         ItemStack targetOutput = instance.getItemStack();

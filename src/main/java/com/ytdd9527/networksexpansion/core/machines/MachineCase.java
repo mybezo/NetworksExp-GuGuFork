@@ -3,10 +3,8 @@ package com.ytdd9527.networksexpansion.core.machines;
 import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.FeedbackType;
 import com.balugaq.netex.api.helpers.SupportedSupremeRecipes;
-import com.balugaq.netex.utils.BlockMenuUtil;
 import com.balugaq.netex.utils.Lang;
-import com.balugaq.netex.utils.SpeedHook;
-import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
+import com.ytdd9527.networksexpansion.core.machines.CasePanel.Status;
 import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import io.github.sefiraat.networks.Networks;
 import io.github.sefiraat.networks.network.NetworkRoot;
@@ -19,17 +17,13 @@ import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun4.utils.ChestMenuUtils;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
-import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.AContainer;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
@@ -52,8 +46,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *   restart in the middle never loses items.</li>
  *   <li>The duration and the energy of one craft are those of the machine inside, speed included, so every
  *   product costs the energy it costs in the standalone machine.</li>
- *   <li>The machines cannot be taken out while a craft runs, and drop when the case is broken.</li>
- *   <li>One blueprint is enough, it only holds the recipe, and it must make something the machine makes.</li>
+ *   <li>The machines cannot be taken out while a craft runs. When the case is broken everything stays in the
+ *   dropped item.</li>
+ *   <li>What the network has no room for waits in the case and is sent again, the panel on top shows what the
+ *   case does and what it made so far, and a button pauses it.</li>
  * </ul>
  */
 public class MachineCase extends AutoCrafter {
@@ -61,36 +57,45 @@ public class MachineCase extends AutoCrafter {
     /** left: the blueprint ({@link #BLUEPRINT_SLOT}), middle: the progress, right: the machines */
     public static final int PROGRESS_SLOT = 13;
     public static final int MACHINE_SLOT = 16;
-    /** holds what did not fit in a full network, under the progress */
-    public static final int OVERFLOW_SLOT = 22;
     private static final int BAR_LENGTH = 20;
     /** Slimefun ticks (0.5 s) to wait before looking at the network again after a failed attempt. */
     public static final int RETRY_TICKS = 10;
 
+    private static final String PREFIX = "machine-case";
     private static final String MAX_KEY = "machine-case.max-machines";
     private static final String ALLOWED_KEY = "machine-case.machines";
     private static final int DEFAULT_MAX = 4096;
     private static final List<String> DEFAULT_ALLOWED =
         List.of("SUPREME_ELECTRIC_CORE_I", "SUPREME_ELECTRIC_CORE_II", "SUPREME_ELECTRIC_CORE_III");
+    private static final List<String> DATA_KEYS = List.of(
+        "case_machine_count", "case_machine_id", CasePanel.PAUSED_KEY, CasePanel.STAT_ITEMS_KEY,
+        CasePanel.STAT_ENERGY_KEY, CasePending.KEY);
 
     private static final class State {
         /** ticks left of the current craft, only valid while {@link #working} */
         int remaining;
         /** ticks to wait before the next network access */
         int idle;
+        /** failed attempts in a row */
+        int fails;
         boolean working;
         @Nullable ItemStack blueprint;
         @Nullable BlueprintInstance instance;
         int amount = 1;
         /** ticks the running craft takes, for the progress */
         int total = 1;
+        Status status = Status.IDLE;
+        long a;
+        long b;
+        /** the last thing the crafter complained about, to tell what is missing */
+        @Nullable FeedbackType feedback;
     }
 
     private final Map<Location, State> states = new ConcurrentHashMap<>();
     private final CounterSlot machineSlot = new CounterSlot(
         MACHINE_SLOT,
         "case_machine",
-        "machine-case",
+        PREFIX,
         stack -> {
             if (stack == null || stack.getType().isAir()) {
                 return null;
@@ -114,9 +119,10 @@ public class MachineCase extends AutoCrafter {
         super(itemGroup, item, recipeType, recipe, 0, false, craftType);
     }
 
+    /** there is no slot for what the network cannot take, it waits in the block data instead */
     @Override
     protected int outputSlot() {
-        return OVERFLOW_SLOT;
+        return -1;
     }
 
     // ---- config ----
@@ -136,20 +142,32 @@ public class MachineCase extends AutoCrafter {
     protected void initMenu(@NotNull BlockMenuPreset preset) {
         machineSlot.initPreset(preset);
         preset.addItem(PROGRESS_SLOT, progressIcon(null), (player, slot, item, action) -> false);
+        preset.addItem(CasePanel.STATUS_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
+        preset.addItem(CasePanel.PAUSE_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
+        preset.addItem(CasePanel.DELIVERY_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
     }
 
     @Override
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
-        menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(states.get(menu.getLocation())));
-        protectOverflow(menu);
+        final Location location = menu.getLocation();
+        final State state = states.get(location);
+        menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(state));
+        menu.replaceExistingItem(CasePanel.STATUS_SLOT, statusIcon(location, state));
+        menu.replaceExistingItem(CasePanel.PAUSE_SLOT, CasePanel.pauseIcon(PREFIX, CasePanel.isPaused(location)));
+        menu.addMenuClickHandler(CasePanel.PAUSE_SLOT, (player, slot, item, action) -> {
+            final boolean paused = CasePanel.togglePause(location);
+            menu.replaceExistingItem(CasePanel.PAUSE_SLOT, CasePanel.pauseIcon(PREFIX, paused));
+            return false;
+        });
+        showDelivery(menu);
         machineSlot.install(menu);
     }
 
     private @NotNull ItemStack progressIcon(@Nullable State state) {
         if (state == null || !state.working) {
-            return idleIcon("machine-case");
+            return idleIcon(PREFIX);
         }
-        return progressBar("machine-case", state.total, state.remaining, state.amount);
+        return progressBar(PREFIX, state.total, state.remaining, state.amount);
     }
 
     static @NotNull ItemStack idleIcon(@NotNull String prefix) {
@@ -173,29 +191,10 @@ public class MachineCase extends AutoCrafter {
             String.format(Lang.getString("messages." + prefix + ".progress-info"), amount));
     }
 
-    /**
-     * The overflow slot is an empty slot, not the background pane of the preset, so the pane cannot be taken;
-     * items can be taken out of it, nothing can be put in.
-     */
-    static void protectOverflow(@NotNull BlockMenu menu) {
-        final ItemStack overflow = menu.getItemInSlot(OVERFLOW_SLOT);
-        if (overflow != null && ChestMenuUtils.getBackground().isSimilar(overflow)) {
-            menu.replaceExistingItem(OVERFLOW_SLOT, null);
-        }
-        menu.addMenuClickHandler(OVERFLOW_SLOT, new ChestMenu.AdvancedMenuClickHandler() {
-            @Override
-            public boolean onClick(@NotNull InventoryClickEvent event, @NotNull Player player, int slot,
-                                   @Nullable ItemStack cursor, @NotNull ClickAction action) {
-                final ItemStack held = menu.getItemInSlot(OVERFLOW_SLOT);
-                return (cursor == null || cursor.getType().isAir())
-                    && held != null && !held.getType().isAir() && !ChestMenuUtils.getBackground().isSimilar(held);
-            }
-
-            @Override
-            public boolean onClick(@NotNull Player player, int slot, @Nullable ItemStack item, @NotNull ClickAction action) {
-                return false;
-            }
-        });
+    private @NotNull ItemStack statusIcon(@NotNull Location location, @Nullable State state) {
+        return state == null
+            ? CasePanel.statusIcon(PREFIX, Status.IDLE, 0, 0, location)
+            : CasePanel.statusIcon(PREFIX, state.status, state.a, state.b, location);
     }
 
     private void showProgress(@NotNull BlockMenu menu, @Nullable State state) {
@@ -204,15 +203,52 @@ public class MachineCase extends AutoCrafter {
         }
     }
 
-        /**
-     * left click: put the machines of the cursor in / take one stack out; right click: put one in / take all out
-     * (until the inventory is full); shift + right click: put in every machine of the inventory.
-     */
-                    @Override
+    private void showStatus(@NotNull BlockMenu menu, @NotNull State state) {
+        if (menu.hasViewer()) {
+            menu.replaceExistingItem(CasePanel.STATUS_SLOT, statusIcon(menu.getLocation(), state));
+        }
+    }
+
+    private void setStatus(@NotNull BlockMenu menu, @NotNull State state, @NotNull Status status, long a, long b) {
+        if (state.status == status && state.a == a && state.b == b) {
+            return;
+        }
+        state.status = status;
+        state.a = a;
+        state.b = b;
+        showStatus(menu, state);
+    }
+
+    /** the results that wait for room in the network */
+    private void showDelivery(@NotNull BlockMenu menu) {
+        if (!menu.hasViewer()) {
+            return;
+        }
+        final List<CasePending.Entry> entries = CasePending.read(menu.getLocation());
+        if (entries.isEmpty()) {
+            menu.replaceExistingItem(CasePanel.DELIVERY_SLOT, ChestMenuUtils.getBackground());
+            return;
+        }
+        final List<String> lore = new ArrayList<>();
+        for (CasePending.Entry entry : entries) {
+            final ItemMeta meta = entry.item().getItemMeta();
+            final String name = meta != null && meta.hasDisplayName() ? meta.getDisplayName() : entry.item().getType().name();
+            lore.add(String.format(Lang.getString("messages." + PREFIX + ".delivery-line"), name, entry.count()));
+        }
+        menu.replaceExistingItem(
+            CasePanel.DELIVERY_SLOT,
+            new CustomItemStack(
+                Material.ORANGE_STAINED_GLASS_PANE,
+                Lang.getString("messages." + PREFIX + ".delivery-title"),
+                lore.toArray(new String[0])));
+    }
+
+    // ---- break and place ----
+
+    @Override
     protected void onBreak(@NotNull BlockBreakEvent event) {
         final Location location = event.getBlock().getLocation();
-        final ItemStack packed = CaseData.pack(
-            getItem(), location, List.of("case_machine_count", "case_machine_id"), summary(location));
+        final ItemStack packed = CaseData.pack(getItem(), location, DATA_KEYS, summary(location));
         if (packed != null && location.getWorld() != null) {
             // the contents stay in the item, like the quantum storage
             location.getWorld().dropItem(location.clone().add(0.5, 0.5, 0.5), packed);
@@ -223,7 +259,7 @@ public class MachineCase extends AutoCrafter {
     }
 
     @Override
-    protected void onPlace(@NotNull org.bukkit.event.block.BlockPlaceEvent event) {
+    protected void onPlace(@NotNull BlockPlaceEvent event) {
         super.onPlace(event);
         CaseData.unpack(event.getItemInHand(), event.getBlock().getLocation());
     }
@@ -243,11 +279,31 @@ public class MachineCase extends AutoCrafter {
         return state != null && state.working;
     }
 
-    // ---- the machine inside: time and energy ----
+    // ---- crafting ----
 
-    /** ticks one craft takes in the machine: its own time, the speed of machine-speed.yml and its processing speed */
-        /** energy one craft costs in the machine: its energy per tick for every tick it runs */
-        // ---- crafting ----
+    /** remembers what the crafter complains about, the panel tells it */
+    @Override
+    public void sendFeedback(Location location, FeedbackType type) {
+        final State state = location == null ? null : states.get(location);
+        if (state != null) {
+            state.feedback = type;
+        }
+        super.sendFeedback(location, type);
+    }
+
+    private static @NotNull Status statusOf(@Nullable FeedbackType type) {
+        if (type == null) {
+            return Status.IDLE;
+        }
+        return switch (type) {
+            case NO_NETWORK_FOUND -> Status.NO_NETWORK;
+            case NO_BLUEPRINT_FOUND -> Status.NO_BLUEPRINT;
+            case INVALID_BLUEPRINT, BROKEN_BLUEPRINT, NO_BLUEPRINT_INSTANCE_FOUND -> Status.INVALID_BLUEPRINT;
+            case NOT_ENOUGH_POWER -> Status.NO_POWER;
+            case NOT_ENOUGH_ITEMS_IN_NETWORK -> Status.NO_INGREDIENTS;
+            default -> Status.IDLE;
+        };
+    }
 
     @Override
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
@@ -269,7 +325,8 @@ public class MachineCase extends AutoCrafter {
     }
 
     private TimedCrafterStats.Kind tick(@NotNull BlockMenu blockMenu) {
-        final State state = states.computeIfAbsent(blockMenu.getLocation().clone(), MachineCase::newState);
+        final Location location = blockMenu.getLocation();
+        final State state = states.computeIfAbsent(location.clone(), MachineCase::newState);
 
         if (state.idle > 0) {
             state.idle--;
@@ -285,18 +342,47 @@ public class MachineCase extends AutoCrafter {
                 return TimedCrafterStats.Kind.COUNT;
             }
             if (!finish(blockMenu, state)) {
-                state.idle = RETRY_TICKS;
+                state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
                 return TimedCrafterStats.Kind.FAIL;
             }
             state.working = false;
+            state.fails = 0;
             showProgress(blockMenu, state);
+            showStatus(blockMenu, state);
             return TimedCrafterStats.Kind.FINISH;
         }
 
-        if (!start(blockMenu, state)) {
+        // results the network had no room for go first
+        if (CasePending.total(location) > 0) {
+            final NetworkRoot root = connect(blockMenu);
+            if (root == null) {
+                setStatus(blockMenu, state, Status.NO_NETWORK, 0, 0);
+            } else {
+                CasePending.deliver(location, root);
+                showDelivery(blockMenu);
+                final int left = CasePending.total(location);
+                if (left > 0) {
+                    setStatus(blockMenu, state, Status.WAITING, left, 0);
+                }
+            }
+            if (CasePending.total(location) > 0) {
+                state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
+                return TimedCrafterStats.Kind.FAIL;
+            }
+        }
+
+        if (CasePanel.isPaused(location)) {
+            setStatus(blockMenu, state, Status.PAUSED, 0, 0);
             state.idle = RETRY_TICKS;
+            return TimedCrafterStats.Kind.IDLE;
+        }
+
+        state.feedback = null;
+        if (!start(blockMenu, state)) {
+            state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
             return TimedCrafterStats.Kind.FAIL;
         }
+        state.fails = 0;
         return TimedCrafterStats.Kind.START;
     }
 
@@ -307,11 +393,14 @@ public class MachineCase extends AutoCrafter {
         final SlimefunItem machine = id == null ? null : SlimefunItem.getById(id);
         if (machines <= 0 || machine == null) {
             // nothing inside: do not even look at the network
+            setStatus(blockMenu, state, Status.NO_MACHINES, 0, 0);
             return false;
         }
 
         final CraftContext context = prepare(blockMenu, false);
         if (context == null) {
+            final Status why = statusOf(state.feedback);
+            setStatus(blockMenu, state, why == Status.IDLE ? Status.NO_NETWORK : why, 0, 0);
             return false;
         }
 
@@ -320,22 +409,28 @@ public class MachineCase extends AutoCrafter {
         final SlimefunItem resultItem = result == null ? null : SlimefunItem.getByItem(result);
         if (resultItem == null || !SupportedSupremeRecipes.outputsOf(id).contains(resultItem.getId())) {
             sendFeedback(location, FeedbackType.INVALID_BLUEPRINT);
+            setStatus(blockMenu, state, Status.INVALID_BLUEPRINT, 0, 0);
             return false;
         }
 
         final int ticks = MachineTiming.ticksOf(machine);
         final long charge = MachineTiming.chargeOf(machine, ticks);
-        final long byPower = charge <= 0 ? machines : context.root().getRootPower() / charge;
+        final long power = context.root().getRootPower();
+        final long byPower = charge <= 0 ? machines : power / charge;
         final int amount = (int) Math.min(Math.min(machines, byPower), ingredientCrafts(context.root(), context.instance()));
         if (amount <= 0) {
             if (byPower <= 0) {
                 sendFeedback(location, FeedbackType.NOT_ENOUGH_POWER);
+                setStatus(blockMenu, state, Status.NO_POWER, charge, power);
+            } else {
+                setStatus(blockMenu, state, Status.NO_INGREDIENTS, 0, 0);
             }
             return false;
         }
 
         final long total = charge * amount;
         if (!hasIngredients(blockMenu, context.instance(), context.root(), amount)) {
+            setStatus(blockMenu, state, Status.NO_INGREDIENTS, 0, 0);
             return false;
         }
 
@@ -346,6 +441,7 @@ public class MachineCase extends AutoCrafter {
         state.remaining = ticks;
         state.total = ticks;
         state.working = true;
+        setStatus(blockMenu, state, Status.WORKING, amount, 0);
         showProgress(blockMenu, state);
         sendFeedback(location, FeedbackType.WORKING);
         return true;
@@ -356,7 +452,12 @@ public class MachineCase extends AutoCrafter {
         if (context == null) {
             return false;
         }
-        return craft(blockMenu, context, state, chargeFor(blockMenu));
+        final boolean done = craft(blockMenu, context, state, chargeFor(blockMenu));
+        if (done) {
+            setStatus(blockMenu, state, Status.IDLE, 0, 0);
+            showDelivery(blockMenu);
+        }
+        return done;
     }
 
     private long chargeFor(@NotNull BlockMenu blockMenu) {
@@ -419,19 +520,10 @@ public class MachineCase extends AutoCrafter {
 
         final ItemStack result = context.instance().getItemStack();
         final int total = result.getAmount() * crafts;
-        final int stack = result.getMaxStackSize();
-        for (int left = total; left > 0; left -= stack) {
-            final ItemStack part = result.clone();
-            part.setAmount(Math.min(stack, left));
-            root.addItemStack(location, part);
-            if (part.getAmount() > 0) {
-                // the network is full: keep what is left in the output slot, and on the ground if that is full too
-                final ItemStack rest = BlockMenuUtil.pushItem(blockMenu, part, OUTPUT_SLOT);
-                if (rest != null && rest.getAmount() > 0) {
-                    dropSoon(location, rest);
-                }
-            }
-        }
+        // what the network cannot take waits in the case and is sent again
+        CasePending.add(location, result, total);
+        CasePanel.addStats(location, total, crafts * chargePerCraft);
+        CasePending.deliver(location, root);
         return true;
     }
 

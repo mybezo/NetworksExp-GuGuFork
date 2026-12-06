@@ -2,6 +2,7 @@ package com.ytdd9527.networksexpansion.core.machines;
 
 import com.balugaq.netex.api.enums.FeedbackType;
 import com.balugaq.netex.utils.Lang;
+import com.ytdd9527.networksexpansion.core.machines.CasePanel.Status;
 import com.ytdd9527.networksexpansion.core.managers.TimedCrafterStats;
 import io.github.sefiraat.networks.NetworkStorage;
 import io.github.sefiraat.networks.Networks;
@@ -76,7 +77,8 @@ public class InputMachineCase extends AutoCrafter {
     private static final String PENDING_KEY = "case_pending";
     private static final List<String> DATA_KEYS = List.of(
         "case_machine_count", "case_machine_id", "case_input_count", "case_input_id",
-        REG_KEY, POOL_KEY, POOL_ID_KEY, PENDING_KEY);
+        REG_KEY, POOL_KEY, POOL_ID_KEY, PENDING_KEY,
+        CasePanel.PAUSED_KEY, CasePanel.STAT_ITEMS_KEY, CasePanel.STAT_ENERGY_KEY);
 
     private static final String ALLOWED_KEY = "input-machine-case.machines";
     private static final List<String> DEFAULT_ALLOWED = List.of(
@@ -91,11 +93,10 @@ public class InputMachineCase extends AutoCrafter {
     /** machine id -> input material -> recipe */
     private static final Map<String, Map<Material, Recipe>> RECIPES = new ConcurrentHashMap<>();
 
-    private enum Status { IDLE, WORKING, NO_MACHINES, NO_INPUT, NO_POWER, NO_NETWORK, WAITING }
-
     private static final class State {
         int remaining;
         int idle;
+        int fails;
         boolean working;
         int amount = 1;
         int total = 1;
@@ -378,14 +379,22 @@ public class InputMachineCase extends AutoCrafter {
         inputSlot.initPreset(preset);
         machineSlot.initPreset(preset);
         preset.addItem(PROGRESS_SLOT, MachineCase.idleIcon(PREFIX), (player, slot, item, action) -> false);
-        preset.addItem(STATUS_SLOT, statusIcon(null), (player, slot, item, action) -> false);
+        preset.addItem(STATUS_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
+        preset.addItem(CasePanel.PAUSE_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
+        preset.addItem(DELIVERY_SLOT, ChestMenuUtils.getBackground(), (player, slot, item, action) -> false);
     }
 
     @Override
     protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
         final State state = states.get(menu.getLocation());
         menu.replaceExistingItem(PROGRESS_SLOT, progressIcon(state));
-        menu.replaceExistingItem(STATUS_SLOT, statusIcon(state));
+        menu.replaceExistingItem(STATUS_SLOT, statusIcon(state, menu.getLocation()));
+        menu.replaceExistingItem(CasePanel.PAUSE_SLOT, CasePanel.pauseIcon(PREFIX, CasePanel.isPaused(menu.getLocation())));
+        menu.addMenuClickHandler(CasePanel.PAUSE_SLOT, (player, slot, item, action) -> {
+            final boolean paused = CasePanel.togglePause(menu.getLocation());
+            menu.replaceExistingItem(CasePanel.PAUSE_SLOT, CasePanel.pauseIcon(PREFIX, paused));
+            return false;
+        });
         showDelivery(menu);
         machineSlot.install(menu);
         inputSlot.install(menu);
@@ -416,24 +425,13 @@ public class InputMachineCase extends AutoCrafter {
         return Lang.getString("messages." + PREFIX + "." + key);
     }
 
-    private @NotNull ItemStack statusIcon(@Nullable State state) {
-        final Status status = state == null ? Status.IDLE : state.status;
-        final long a = state == null ? 0 : state.a;
-        final long b = state == null ? 0 : state.b;
-        return switch (status) {
-            case WORKING -> new CustomItemStack(
-                Material.LIGHT_BLUE_STAINED_GLASS_PANE, String.format(text("status-working"), a));
-            case NO_MACHINES -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-machines"));
-            case NO_INPUT -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-input"));
-            case NO_NETWORK -> new CustomItemStack(Material.RED_STAINED_GLASS_PANE, text("status-no-network"));
-            case NO_POWER -> new CustomItemStack(
-                Material.RED_STAINED_GLASS_PANE, text("status-no-power"),
-                String.format(text("status-no-power-info"), a, b));
-            case WAITING -> new CustomItemStack(
-                Material.ORANGE_STAINED_GLASS_PANE, text("status-waiting"),
-                String.format(text("status-waiting-info"), a));
-            default -> new CustomItemStack(Material.GRAY_STAINED_GLASS_PANE, text("status-idle"));
-        };
+    private @NotNull ItemStack statusIcon(@Nullable State state, @Nullable Location location) {
+        if (location == null) {
+            return ChestMenuUtils.getBackground();
+        }
+        return state == null
+            ? CasePanel.statusIcon(PREFIX, Status.IDLE, 0, 0, location)
+            : CasePanel.statusIcon(PREFIX, state.status, state.a, state.b, location);
     }
 
     private void setStatus(@NotNull BlockMenu menu, @NotNull State state, @NotNull Status status, long a, long b) {
@@ -443,8 +441,12 @@ public class InputMachineCase extends AutoCrafter {
         state.status = status;
         state.a = a;
         state.b = b;
+        showStatus(menu, state);
+    }
+
+    private void showStatus(@NotNull BlockMenu menu, @NotNull State state) {
         if (menu.hasViewer()) {
-            menu.replaceExistingItem(STATUS_SLOT, statusIcon(state));
+            menu.replaceExistingItem(STATUS_SLOT, statusIcon(state, menu.getLocation()));
         }
     }
 
@@ -695,10 +697,12 @@ public class InputMachineCase extends AutoCrafter {
                 return TimedCrafterStats.Kind.COUNT;
             }
             if (!finish(blockMenu, state)) {
-                state.idle = MachineCase.RETRY_TICKS;
+                state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
                 return TimedCrafterStats.Kind.FAIL;
             }
+            state.fails = 0;
             showProgress(blockMenu, state);
+            showStatus(blockMenu, state);
             return TimedCrafterStats.Kind.FINISH;
         }
 
@@ -715,15 +719,22 @@ public class InputMachineCase extends AutoCrafter {
                 }
             }
             if (!pending(location).isEmpty()) {
-                state.idle = MachineCase.RETRY_TICKS;
+                state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
                 return TimedCrafterStats.Kind.FAIL;
             }
         }
 
-        if (!start(blockMenu, state)) {
+        if (CasePanel.isPaused(location)) {
+            setStatus(blockMenu, state, Status.PAUSED, 0, 0);
             state.idle = MachineCase.RETRY_TICKS;
+            return TimedCrafterStats.Kind.IDLE;
+        }
+
+        if (!start(blockMenu, state)) {
+            state.idle = CasePanel.backoff(++state.fails, blockMenu.hasViewer());
             return TimedCrafterStats.Kind.FAIL;
         }
+        state.fails = 0;
         return TimedCrafterStats.Kind.START;
     }
 
@@ -808,6 +819,11 @@ public class InputMachineCase extends AutoCrafter {
         // from here the craft is over, a retry must not make it twice
         state.working = false;
         final Map<Material, Integer> made = roll(recipe, state.amount);
+        final SlimefunItem machine = SlimefunItem.getById(machineId);
+        CasePanel.addStats(
+            location,
+            made.values().stream().mapToLong(Integer::longValue).sum(),
+            machine == null ? 0 : MachineTiming.chargeOf(machine, MachineTiming.ticksOf(machine)) * state.amount);
         final Map<Material, Integer> map = pending(location);
         made.forEach((material, count) -> map.merge(material, count, Integer::sum));
         setPending(location, map);
