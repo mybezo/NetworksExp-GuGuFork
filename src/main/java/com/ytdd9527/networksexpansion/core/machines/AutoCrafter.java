@@ -80,8 +80,12 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
         this.chargePerCraft = chargePerCraft;
         this.withholding = withholding;
 
-        this.getSlotsToDrop().add(BLUEPRINT_SLOT);
-        this.getSlotsToDrop().add(OUTPUT_SLOT);
+        if (usesBlueprintSlot()) {
+            this.getSlotsToDrop().add(BLUEPRINT_SLOT);
+        }
+        if (outputSlot() >= 0) {
+            this.getSlotsToDrop().add(outputSlot());
+        }
 
         addItemHandler(new BlockTicker() {
             @Override
@@ -108,6 +112,50 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
     }
 
     protected void craftPreFlight(@NotNull BlockMenu blockMenu) {
+        final CraftContext context = prepare(blockMenu, true);
+        if (context == null) {
+            return;
+        }
+
+        if (tryCraft(blockMenu, context.instance(), context.root(), context.blueprintAmount(), context.output())) {
+            context.root().removeRootPower(this.chargePerCraft);
+        }
+    }
+
+    /**
+     * Everything that has to be true before a craft: network, blueprint, power and room in the output.
+     *
+     * @param checkPower whether the network must hold {@code chargePerCraft} (a crafter that already paid for the
+     *                   craft skips it)
+     * @return the checked state, or {@code null} after sending the feedback of the first thing that is missing
+     */
+    protected @Nullable CraftContext prepare(@NotNull BlockMenu blockMenu, boolean checkPower) {
+        return prepare(blockMenu, checkPower, null, null);
+    }
+
+    /**
+     * @param knownBlueprint the blueprint a caller already read, with {@code knownInstance} its recipe: as long as
+     *                       the blueprint in the slot is still the same item the slow reading of the blueprint
+     *                       is skipped
+     */
+    protected @Nullable CraftContext prepare(
+        @NotNull BlockMenu blockMenu,
+        boolean checkPower,
+        @Nullable ItemStack knownBlueprint,
+        @Nullable BlueprintInstance knownInstance) {
+        return prepare(blockMenu, checkPower, knownBlueprint, knownInstance, 0);
+    }
+
+    /**
+     * @param forcedAmount how many crafts to prepare for, or 0 to take it from the blueprints in the slot (a crafter
+     *                     that was already paid for a number of crafts must not craft more if the stack grew since)
+     */
+    protected @Nullable CraftContext prepare(
+        @NotNull BlockMenu blockMenu,
+        boolean checkPower,
+        @Nullable ItemStack knownBlueprint,
+        @Nullable BlueprintInstance knownInstance,
+        int forcedAmount) {
 
         releaseCache(blockMenu);
 
@@ -115,17 +163,17 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
 
         if (definition == null || definition.getNode() == null) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.NO_NETWORK_FOUND);
-            return;
+            return null;
         }
 
         final NetworkRoot root = definition.getNode().getRoot();
 
         if (checkSoftCellBan(blockMenu.getLocation(), root)) {
-            return;
+            return null;
         }
 
-        if (!withholding) {
-            final ItemStack stored = blockMenu.getItemInSlot(OUTPUT_SLOT);
+        if (!withholding && outputSlot() >= 0) {
+            final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
             if (stored != null && stored.getType() != Material.AIR) {
                 root.addItemStack(blockMenu.getLocation(), stored);
             }
@@ -135,44 +183,58 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
 
         if (blueprint == null || blueprint.getType() == Material.AIR) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.NO_BLUEPRINT_FOUND);
-            return;
+            return null;
         }
 
-        final long networkCharge = root.getRootPower();
+        if (checkPower) {
+            final long networkCharge = root.getRootPower();
 
-        if (networkCharge < this.chargePerCraft) {
-            sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
-            return;
+            if (networkCharge < this.chargePerCraft) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_POWER);
+                return null;
+            }
         }
 
-        final SlimefunItem item = SlimefunItem.getByItem(blueprint);
+        BlueprintInstance instance;
+        boolean known = false;
+        if (knownInstance != null && knownBlueprint != null && blueprint.isSimilar(knownBlueprint)) {
+            known = true;
+            instance = knownInstance;
+        } else {
+            final SlimefunItem item = SlimefunItem.getByItem(blueprint);
 
-        if (!isValidBlueprint(item)) {
-            sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
-            return;
+            if (!isValidBlueprint(item)) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
+                return null;
+            }
+
+            instance = AutoCrafter.INSTANCE_MAP.get(blockMenu.getLocation());
         }
-
-        BlueprintInstance instance = AutoCrafter.INSTANCE_MAP.get(blockMenu.getLocation());
 
         if (instance == null) {
             final ItemMeta blueprintMeta = blueprint.getItemMeta();
             BlueprintInstance instance2 = Keys.getBlueprintInstance(blueprintMeta);
             if (instance2 == null) {
                 sendFeedback(blockMenu.getLocation(), FeedbackType.NO_BLUEPRINT_INSTANCE_FOUND);
-                return;
+                return null;
             }
 
             if (instance2 == BlueprintInstance.INVALID) {
                 sendFeedback(blockMenu.getLocation(), FeedbackType.BROKEN_BLUEPRINT);
-                return;
+                return null;
             }
 
             setCache(blockMenu, instance2);
             instance = instance2;
         }
 
-        final ItemStack output = blockMenu.getItemInSlot(OUTPUT_SLOT);
-        int blueprintAmount = canBlueprintStack() ? blueprint.getAmount() : 1;
+        if (!known && !acceptsInstance(instance)) {
+            sendFeedback(blockMenu.getLocation(), FeedbackType.INVALID_BLUEPRINT);
+            return null;
+        }
+
+        final ItemStack output = outputSlot() >= 0 ? blockMenu.getItemInSlot(outputSlot()) : null;
+        int blueprintAmount = forcedAmount > 0 ? forcedAmount : canBlueprintStack() ? blueprint.getAmount() : 1;
 
         ItemStack targetOutput = instance.getItemStack();
         if (output != null
@@ -181,38 +243,29 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             && (output.getAmount() + targetOutput.getAmount() * blueprintAmount > output.getMaxStackSize()
             || !StackUtils.itemsMatch(targetOutput, output))) {
             sendFeedback(blockMenu.getLocation(), FeedbackType.OUTPUT_FULL);
-            return;
+            return null;
         }
 
-        if (tryCraft(blockMenu, instance, root, blueprintAmount, output)) {
-            root.removeRootPower(this.chargePerCraft);
-        }
+        return new CraftContext(root, instance, blueprintAmount, output, blueprint);
+    }
+
+    protected record CraftContext(
+        @NotNull NetworkRoot root,
+        @NotNull BlueprintInstance instance,
+        int blueprintAmount,
+        @Nullable ItemStack output,
+        @NotNull ItemStack blueprint) {
     }
 
     @SuppressWarnings("DataFlowIssue")
-    private boolean tryCraft(
+    protected boolean tryCraft(
         @NotNull BlockMenu blockMenu,
         @NotNull BlueprintInstance instance,
         @NotNull NetworkRoot root,
         int blueprintAmount,
         @Nullable ItemStack existing) {
-        /* Make sure the network has the required items
-         * Needs to be revisited as matching is happening stacks 2x when it should
-         * only need the one
-         */
-        HashMap<ItemStack, Integer> requiredItems = new HashMap<>();
-        for (int i = 0; i < instance.getRecipeItems().length; i++) {
-            final ItemStack requested = instance.getRecipeItems()[i];
-            if (requested != null) {
-                requiredItems.merge(requested, requested.getAmount() * blueprintAmount, Integer::sum);
-            }
-        }
-
-        for (Map.Entry<ItemStack, Integer> entry : requiredItems.entrySet()) {
-            if (!root.contains(new ItemRequest(entry.getKey(), entry.getValue()))) {
-                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_ITEMS_IN_NETWORK);
-                return false;
-            }
+        if (!hasIngredients(blockMenu, instance, root, blueprintAmount)) {
+            return false;
         }
 
         ItemStack[] fetcheds = new ItemStack[instance.getRecipeItems().length];
@@ -251,9 +304,34 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             root.addItemStack(blockMenu.getLocation(), crafted);
         }
         if (crafted != null && crafted.getType() != Material.AIR) {
-            BlockMenuUtil.pushItem(blockMenu, crafted, OUTPUT_SLOT);
+            BlockMenuUtil.pushItem(blockMenu, crafted, outputSlot());
         }
         sendFeedback(blockMenu.getLocation(), FeedbackType.WORKING);
+        return true;
+    }
+
+    /**
+     * Whether the network holds every ingredient of the blueprint, sending feedback if not.
+     */
+    protected boolean hasIngredients(
+        @NotNull BlockMenu blockMenu,
+        @NotNull BlueprintInstance instance,
+        @NotNull NetworkRoot root,
+        int blueprintAmount) {
+        HashMap<ItemStack, Integer> requiredItems = new HashMap<>();
+        for (int i = 0; i < instance.getRecipeItems().length; i++) {
+            final ItemStack requested = instance.getRecipeItems()[i];
+            if (requested != null) {
+                requiredItems.merge(requested, requested.getAmount() * blueprintAmount, Integer::sum);
+            }
+        }
+
+        for (Map.Entry<ItemStack, Integer> entry : requiredItems.entrySet()) {
+            if (!root.contains(new ItemRequest(entry.getKey(), entry.getValue()))) {
+                sendFeedback(blockMenu.getLocation(), FeedbackType.NOT_ENOUGH_ITEMS_IN_NETWORK);
+                return false;
+            }
+        }
         return true;
     }
 
@@ -285,16 +363,20 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
                 drawBackground(BACKGROUND_SLOTS);
                 drawBackground(Icon.BLUEPRINT_BACKGROUND_STACK, BLUEPRINT_BACKGROUND);
                 drawBackground(Icon.OUTPUT_BACKGROUND_STACK, OUTPUT_BACKGROUND);
+                initMenu(this);
             }
 
             @Override
             public void newInstance(@NotNull BlockMenu menu, @NotNull Block b) {
+                newMenuInstance(menu, b);
                 menu.addMenuOpeningHandler(p -> releaseCache(menu));
                 menu.addMenuCloseHandler(p -> releaseCache(menu));
-                menu.addMenuClickHandler(BLUEPRINT_SLOT, (player, slot, clickedItem, clickAction) -> {
-                    releaseCache(menu);
-                    return true;
-                });
+                if (usesBlueprintSlot()) {
+                    menu.addMenuClickHandler(BLUEPRINT_SLOT, (player, slot, clickedItem, clickAction) -> {
+                        releaseCache(menu);
+                        return true;
+                    });
+                }
             }
 
             @Override
@@ -308,11 +390,78 @@ public class AutoCrafter extends NetworkObject implements SoftCellBannable, Craf
             @Override
             public int[] getSlotsAccessedByItemTransport(ItemTransportFlow flow) {
                 if (AutoCrafter.this.withholding && flow == ItemTransportFlow.WITHDRAW) {
-                    return new int[]{OUTPUT_SLOT};
+                    return new int[]{outputSlot()};
                 }
                 return new int[0];
             }
         };
+    }
+
+    /** Whether the left slot holds a blueprint (a crafter with another use for it returns false). */
+    protected boolean usesBlueprintSlot() {
+        return true;
+    }
+
+    /**
+     * The network of a crafter that does not read a blueprint: checks the network and the soft cell ban, and
+     * moves what is stored in the output slot into the network.
+     *
+     * @return the root, or {@code null} after sending the feedback of what is missing
+     */
+    protected @Nullable NetworkRoot connect(@NotNull BlockMenu blockMenu) {
+        final NodeDefinition definition = NetworkStorage.getNode(blockMenu.getLocation());
+        if (definition == null || definition.getNode() == null) {
+            sendFeedback(blockMenu.getLocation(), FeedbackType.NO_NETWORK_FOUND);
+            return null;
+        }
+        final NetworkRoot root = definition.getNode().getRoot();
+        if (checkSoftCellBan(blockMenu.getLocation(), root)) {
+            return null;
+        }
+        if (outputSlot() >= 0) {
+            final ItemStack stored = blockMenu.getItemInSlot(outputSlot());
+            if (stored != null && stored.getType() != Material.AIR) {
+                root.addItemStack(blockMenu.getLocation(), stored);
+            }
+        }
+        return root;
+    }
+
+    /**
+     * Drops an item above the block. The crafters tick off the main thread, where spawning an item throws, so it
+     * is scheduled; an error from a tick would also make Slimefun disable the block after a few of them.
+     */
+    protected static void dropSoon(@NotNull Location location, @NotNull ItemStack item) {
+        if (location.getWorld() == null) {
+            return;
+        }
+        final Location at = location.clone().add(0.5, 1.1, 0.5);
+        org.bukkit.Bukkit.getScheduler().runTask(
+            io.github.sefiraat.networks.Networks.getInstance(), () -> at.getWorld().dropItemNaturally(at, item));
+    }
+
+    /** The slot that holds the result when the network is full, a crafter with its own layout can move it ({@code -1}: none). */
+    protected int outputSlot() {
+        return OUTPUT_SLOT;
+    }
+
+    /**
+     * Lets a crafter add its own slots to the menu, called once when the menu is created.
+     */
+    protected void initMenu(@NotNull BlockMenuPreset preset) {
+    }
+
+    /**
+     * Lets a crafter set up its own slots every time a menu is opened for a placed block.
+     */
+    protected void newMenuInstance(@NotNull BlockMenu menu, @NotNull Block block) {
+    }
+
+    /**
+     * Lets a crafter refuse the recipe of a blueprint, for example one that makes an item the crafter must not make.
+     */
+    protected boolean acceptsInstance(@NotNull BlueprintInstance instance) {
+        return true;
     }
 
     public boolean isValidBlueprint(SlimefunItem item) {

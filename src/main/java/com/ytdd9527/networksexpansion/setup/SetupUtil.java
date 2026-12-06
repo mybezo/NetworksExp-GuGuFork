@@ -111,6 +111,8 @@ public class SetupUtil {
             ExpansionItems.SMART_GRABBER.registerThis(), ExpansionItems.SMART_PUSHER.registerThis());
 
         /* functional machines */
+        ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE.addTo(ExpansionItems.MACHINE_CASE.registerThis());
+
         ExpansionItemsMenus.SUB_MENU_CORE_MACHINE.addTo(
             ExpansionItems.NETWORKS_EXPANSION_WORKBENCH.registerThis(),
             ExpansionItems.STORAGE_UNIT_UPGRADE_TABLE.registerThis());
@@ -332,10 +334,12 @@ public class SetupUtil {
 
         ExpansionItemsMenus.MAIN_ITEM_GROUP.addTo(
             ExpansionItemsMenus.MAIN_MENU_FUNCTIONAL_MACHINE,
+            ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE,
             ExpansionItemsMenus.SUB_MENU_CORE_MACHINE,
             ExpansionItemsMenus.SUB_MENU_ADVANCED_NETWORKS,
             ExpansionItemsMenus.SUB_MENU_BRIDGE);
         ExpansionItemsMenus.MAIN_MENU_FUNCTIONAL_MACHINE.addFrom(
+            ExpansionItemsMenus.SUB_MENU_NETWORK_MACHINE,
             ExpansionItemsMenus.SUB_MENU_CORE_MACHINE,
             ExpansionItemsMenus.SUB_MENU_ADVANCED_NETWORKS,
             ExpansionItemsMenus.SUB_MENU_BRIDGE);
