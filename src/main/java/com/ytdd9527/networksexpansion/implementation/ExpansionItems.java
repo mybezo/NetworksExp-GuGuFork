@@ -4,8 +4,6 @@ import com.balugaq.netex.api.enums.CraftType;
 import com.balugaq.netex.api.enums.StorageUnitType;
 import com.ytdd9527.networksexpansion.core.items.SpecialSlimefunItem;
 import com.ytdd9527.networksexpansion.core.machines.AdvancedAutoCrafter;
-import com.ytdd9527.networksexpansion.core.machines.InputMachineCase;
-import com.ytdd9527.networksexpansion.core.machines.MachineCase;
 import com.ytdd9527.networksexpansion.core.machines.AutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.BlueprintEncoder;
 import com.ytdd9527.networksexpansion.core.items.AuthorHead;
@@ -242,13 +240,6 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_BLUEPRINT,
         CraftType.JUICER);
 
-    public static final Blueprint MACHINE_BLUEPRINT = new Blueprint(
-        ExpansionItemsMenus.MENU_ITEMS,
-        ExpansionItemStacks.MACHINE_BLUEPRINT,
-        RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.MACHINE_BLUEPRINT,
-        CraftType.MACHINE);
-
     public static final Blueprint ORE_CRUSHER_BLUEPRINT = new Blueprint(
         ExpansionItemsMenus.MENU_ITEMS,
         ExpansionItemStacks.ORE_CRUSHER_BLUEPRINT,
@@ -327,13 +318,6 @@ public class ExpansionItems {
         ExpansionRecipes.JUICER_RECIPE_ENCODER,
         CraftType.JUICER);
 
-    public static final BlueprintEncoder MACHINE_RECIPE_ENCODER = new BlueprintEncoder(
-        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.MACHINE_RECIPE_ENCODER,
-        RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.MACHINE_RECIPE_ENCODER,
-        CraftType.MACHINE);
-
     public static final BlueprintEncoder ORE_CRUSHER_RECIPE_ENCODER = new BlueprintEncoder(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.ORE_CRUSHER_RECIPE_ENCODER,
@@ -349,19 +333,6 @@ public class ExpansionItems {
         CraftType.PRESSURE_CHAMBER);
     
     // Auto Crafters
-    public static final InputMachineCase INPUT_MACHINE_CASE = new InputMachineCase(
-        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.INPUT_MACHINE_CASE,
-        RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.INPUT_MACHINE_CASE);
-
-    public static final MachineCase MACHINE_CASE = new MachineCase(
-        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.MACHINE_CASE,
-        RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.MACHINE_CASE,
-        CraftType.MACHINE);
-
     public static final AutoCrafter AUTO_MAGIC_WORKBENCH = new AutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.AUTO_MAGIC_WORKBENCH,

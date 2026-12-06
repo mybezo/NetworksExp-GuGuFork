@@ -11,7 +11,6 @@ api-version: 1.20
 depend:
   - Slimefun
 softdepend:
-  - Supreme
   - GuizhanLibPlugin
   - InfinityExpansion
   - FluffyMachines
@@ -62,9 +61,6 @@ permissions:
     default: op
   networks.commands.tick:
     description: Allows you to use the /networks tick command
-    default: op
-  networks.commands.crafterstats:
-    description: Allows you to use the /networks crafterstats command
     default: op
   networks.commands.celltoquantum:
     description: Allows you to use the /networks celltoquantum command

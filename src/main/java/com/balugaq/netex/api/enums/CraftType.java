@@ -12,7 +12,6 @@ import com.balugaq.netex.api.helpers.SupportedOreCrusherRecipes;
 import com.balugaq.netex.api.helpers.SupportedPressureChamberRecipes;
 import com.balugaq.netex.api.helpers.SupportedQuantumWorkbenchRecipes;
 import com.balugaq.netex.api.helpers.SupportedSmelteryRecipes;
-import com.balugaq.netex.api.helpers.SupportedSupremeRecipes;
 import com.balugaq.netex.utils.Lang;
 import com.ytdd9527.networksexpansion.core.items.Blueprint;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
@@ -43,8 +42,7 @@ public enum CraftType {
     ORE_CRUSHER(SupportedOreCrusherRecipes::getRecipes, SupportedOreCrusherRecipes::testRecipe),
     PRESSURE_CHAMBER(SupportedPressureChamberRecipes::getRecipes, SupportedPressureChamberRecipes::testRecipe),
     QUANTUM_WORKBENCH(SupportedQuantumWorkbenchRecipes::getRecipes, SupportedQuantumWorkbenchRecipes::testRecipe),
-    SMELTERY(SupportedSmelteryRecipes::getRecipes, SupportedSmelteryRecipes::testRecipe),
-    MACHINE(SupportedSupremeRecipes::getRecipes, SupportedSupremeRecipes::testRecipe);
+    SMELTERY(SupportedSmelteryRecipes::getRecipes, SupportedSmelteryRecipes::testRecipe);
 
     // Built lazily: the Supported*Recipes classes scan the Slimefun registry when first loaded, so
     // resolving them while Networks itself is enabling would miss recipes of addons enabled later.

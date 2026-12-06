@@ -91,18 +91,16 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
                 drawBackground(Icon.BLUEPRINT_BACK_STACK, BLUEPRINT_BACK);
 
                 addItem(ENCODE_SLOT, Icon.ENCODE_STACK, (player, i, itemStack, clickAction) -> false);
-                addItem(RECIPE_BOOK_SLOT, bookSlotIcon(), (player, i, itemStack, clickAction) -> false);
+                addItem(RECIPE_BOOK_SLOT, recipeBookIcon(), (player, i, itemStack, clickAction) -> false);
                 addItem(ITEM_TARGET_DESC_SLOT, Icon.ITEM_TARGET_DESC_STACK, (player, i, itemStack, clickAction) -> false);
             }
 
             @Override
             public void newInstance(@NotNull BlockMenu menu, @NotNull Block b) {
                 // Placed encoders may still hold the old background pane in this slot
-                menu.replaceExistingItem(RECIPE_BOOK_SLOT, bookSlotIcon());
+                menu.replaceExistingItem(RECIPE_BOOK_SLOT, recipeBookIcon());
                 menu.addMenuClickHandler(RECIPE_BOOK_SLOT, (player, s, itemStack, clickAction) -> {
-                    if (hasRecipeBook()) {
-                        EncoderRecipeBook.open(player, menu, BlueprintEncoder.this, null, 1);
-                    }
+                    EncoderRecipeBook.open(player, menu, BlueprintEncoder.this, null, 1);
                     return false;
                 });
                 menu.addMenuClickHandler(ENCODE_SLOT, (player, s, itemStack, clickAction) -> {
@@ -154,17 +152,6 @@ public class BlueprintEncoder extends NetworkObject implements CraftTyped {
                 return slots.stream().mapToInt(Integer::intValue).toArray();
             }
         };
-    }
-
-    /**
-     * The encoder of the Supreme machine recipes has no recipe book.
-     */
-    private boolean hasRecipeBook() {
-        return this.craftType != CraftType.MACHINE;
-    }
-
-    private @NotNull ItemStack bookSlotIcon() {
-        return hasRecipeBook() ? recipeBookIcon() : ChestMenuUtils.getBackground();
     }
 
     private static @NotNull ItemStack recipeBookIcon() {

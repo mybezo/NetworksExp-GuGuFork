@@ -31,16 +31,6 @@ guide-show-item-id: false
 #   NTW_EXPANSION_LINE_TRANSFER_PUSHER: 4
 tick-intervals: {}
 
-# The Network Machine Case holds regular machines (a counter, like a drawer) and crafts once per machine in one go.
-machine-case:
-  # the most machines one case holds
-  max-machines: 4096
-  # the machines a case accepts (only machines whose recipes can be encoded into a Machine Blueprint)
-  machines:
-    - SUPREME_ELECTRIC_CORE_I
-    - SUPREME_ELECTRIC_CORE_II
-    - SUPREME_ELECTRIC_CORE_III
-
 # Pinyin search toggle: when disabled, item search only matches the original name, without pinyin / pinyin-initial matching (saves the runtime cost of the pinyin library).
 enable-pinyin-search: true
 
@@ -263,14 +253,3 @@ items:
   NTW_EXPANSION_LINE_POWER_OUTLET_11:
     max-distance: 32
     rate: 2147483647
-
-# The Network Input Machine Case holds machines that take an item as input (a catalyst like the Garden is not used up, a tool like the Aquarium wears down).
-# It uses machine-case.max-machines as the most items per counter.
-input-machine-case:
-  machines:
-    - SUPREME_VIRTUAL_GARDEN_I
-    - SUPREME_VIRTUAL_GARDEN_II
-    - SUPREME_VIRTUAL_GARDEN_III
-    - SUPREME_VIRTUAL_AQUARIUM_I
-    - SUPREME_VIRTUAL_AQUARIUM_II
-    - SUPREME_VIRTUAL_AQUARIUM_III
