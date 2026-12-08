@@ -104,7 +104,7 @@ tasks {
     }
 
     shadowJar {
-        archiveBaseName.set("NetworksExpansion")
+        archiveBaseName.set("SF_NetworksExpansion")
         archiveVersion.set(project.version.toString())
         archiveClassifier.set("")
 
