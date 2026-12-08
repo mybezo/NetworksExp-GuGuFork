@@ -5,7 +5,6 @@ import com.balugaq.netex.api.enums.StorageUnitType;
 import com.ytdd9527.networksexpansion.core.items.SpecialSlimefunItem;
 import com.ytdd9527.networksexpansion.core.machines.AdvancedAutoCrafter;
 import com.ytdd9527.networksexpansion.core.machines.AutoCrafter;
-import com.ytdd9527.networksexpansion.core.machines.MachineCase;
 import com.ytdd9527.networksexpansion.core.machines.BlueprintEncoder;
 import com.ytdd9527.networksexpansion.core.items.AuthorHead;
 import com.ytdd9527.networksexpansion.core.items.Blueprint;
@@ -334,12 +333,6 @@ public class ExpansionItems {
         CraftType.PRESSURE_CHAMBER);
     
     // Auto Crafters
-    public static final MachineCase MACHINE_CASE = new MachineCase(
-        ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
-        ExpansionItemStacks.MACHINE_CASE,
-        RecipeType.ENHANCED_CRAFTING_TABLE,
-        ExpansionRecipes.MACHINE_CASE);
-
     public static final AutoCrafter AUTO_MAGIC_WORKBENCH = new AutoCrafter(
         ExpansionItemsMenus.MENU_FUNCTIONAL_MACHINE,
         ExpansionItemStacks.AUTO_MAGIC_WORKBENCH,

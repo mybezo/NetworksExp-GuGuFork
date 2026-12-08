@@ -31,11 +31,6 @@ guide-show-item-id: false
 #   NTW_EXPANSION_LINE_TRANSFER_PUSHER: 4
 tick-intervals: {}
 
-# The Network Machine Case holds many copies of one machine (a counter, like a drawer) and runs them as one block.
-machine-case:
-  # the most machines one case holds
-  max-machines: 4096
-
 # Pinyin search toggle: when disabled, item search only matches the original name, without pinyin / pinyin-initial matching (saves the runtime cost of the pinyin library).
 enable-pinyin-search: true
 

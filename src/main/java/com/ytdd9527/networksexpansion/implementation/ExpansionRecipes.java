@@ -1631,18 +1631,6 @@ public class ExpansionRecipes {
         NetworkSlimefunItems.OPTIC_GLASS.getItem()
     };
 
-    public static final ItemStack[] MACHINE_CASE = {
-        SlimefunItems.BOOSTED_URANIUM,
-        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
-        SlimefunItems.BOOSTED_URANIUM,
-        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
-        NetworkSlimefunItems.NETWORK_PUSHER.getItem(),
-        NetworkSlimefunItems.ADVANCED_NANOBOTS.getItem(),
-        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem(),
-        NetworkSlimefunItems.NETWORK_GRABBER.getItem(),
-        NetworkSlimefunItems.NETWORK_AUTO_CRAFTER.getItem()
-    };
-
     public static final ItemStack[] AUTO_MAGIC_WORKBENCH = {
         NetworkSlimefunItems.OPTIC_GLASS.getItem(),
         NetworkSlimefunItems.OPTIC_CABLE.getItem(),

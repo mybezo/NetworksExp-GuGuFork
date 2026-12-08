@@ -89,10 +89,6 @@ public final class ExpansionItemsMenus {
         "NTW_EXPANSION_MAIN_MENU_FUNCTIONAL_MACHINE",
         Material.LECTERN,
         Lang.getString("groups.expansion.custom.main_menu_functional_machine"));
-    public static final SubFlexItemGroup SUB_MENU_NETWORK_MACHINE = GroupConfigUtil.getSubFlexItemGroup(
-        "NTW_EXPANSION_SUB_MENU_NETWORK_MACHINE",
-        Material.SHROOMLIGHT,
-        Lang.getString("groups.expansion.custom.sub_menu_network_machine"));
     public static final SubFlexItemGroup SUB_MENU_CORE_MACHINE = GroupConfigUtil.getSubFlexItemGroup(
         "NTW_EXPANSION_SUB_MENU_CORE_MACHINE",
         Material.AMETHYST_BLOCK,
